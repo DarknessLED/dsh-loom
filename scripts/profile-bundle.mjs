@@ -95,14 +95,36 @@ export function writeBundle({ home = homedir(), checkout = CHECKOUT } = {}) {
     }
   }
   renameSync(stage, target)
+
+  // A package directory that lost its files is worse than no bundle at all: the
+  // host stops loading the plugin entirely (this happened once, and the fix was
+  // a restore from the previous directory). Verify before reporting success and
+  // put the previous bundle back if the new one is incomplete.
+  const required = ['package.json', 'host.js', 'client.js']
+  const missing = required.filter((name) => !existsSync(join(target, name)))
+  if (missing.length > 0) {
+    rmSync(target, { recursive: true, force: true })
+    if (existsSync(backup)) renameSync(backup, target)
+    throw new Error(`the bundle was incomplete (${missing.join(', ')}); the previous one is back at ${target}`)
+  }
   return inspectBundle(home)
 }
 
 export function restoreJunction({ home = homedir(), checkout = CHECKOUT } = {}) {
   const target = bundlePath(home)
   if (existsSync(target)) rmSync(target, { recursive: true, force: true })
-  execFileSync('cmd.exe', ['/d', '/s', '/c', 'mklink', '/D', target, checkout], { stdio: 'ignore' })
-  return inspectBundle(home)
+  // `/J` works without admin or developer mode; `/D` needs one of them, so it is
+  // the fallback rather than the first try. Both write a reparse point the host
+  // can scan for the host half.
+  for (const kind of ['/J', '/D']) {
+    try {
+      execFileSync('cmd.exe', ['/d', '/s', '/c', 'mklink', kind, target, checkout], { stdio: 'ignore' })
+      return inspectBundle(home)
+    } catch {
+      /* try the next kind */
+    }
+  }
+  throw new Error(`could not recreate the junction at ${target} -> ${checkout}`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
