@@ -27,9 +27,7 @@
       "patch": "./cordis.patch.yml"
     },
     "client": {
-      "platform": "web",
-      "inject": [],
-      "immediately": true
+      "platform": "web"
     }
   },
   "engines": {

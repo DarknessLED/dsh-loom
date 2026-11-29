@@ -13,7 +13,7 @@
 // with the same audit rows.
 import { panelAction, panelState } from './api.js'
 
-export const BOARD_PATH = '/dsh-loom/ui'
+export const BOARD_PATH = '/dsh-loom/board'
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 
@@ -84,35 +84,50 @@ export function renderBoard(state) {
 <title>dsh-loom · Auto</title>
 <style>
 :root{color-scheme:light dark}
-body{margin:0;font:14px/1.55 ui-sans-serif,system-ui,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}
-main{max-width:940px;margin:0 auto;padding:22px 18px 60px}
+*,*::before,*::after{box-sizing:border-box}
+html{overflow-x:hidden}
+body{max-width:100vw;margin:0;font:14px/1.55 ui-sans-serif,system-ui,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}
+main{width:100%;max-width:940px;margin:0 auto;padding:22px 18px 60px}
 h1{font-size:17px;margin:0 0 2px}
 p.lead{margin:0 0 18px;opacity:.66;font-size:12.5px}
-section{border:1px solid color-mix(in srgb,CanvasText 14%,transparent);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:color-mix(in srgb,CanvasText 3%,transparent)}
+section{max-width:100%;min-width:0;border:1px solid color-mix(in srgb,CanvasText 14%,transparent);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:color-mix(in srgb,CanvasText 3%,transparent)}
 h2{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin:0 0 10px}
 .switches{display:flex;flex-wrap:wrap;gap:22px;align-items:center}
-.sw{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none}
+.sw{display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer;user-select:none}
 .sw .label{font-weight:600}
 .track{position:relative;width:38px;height:22px;border-radius:999px;background:color-mix(in srgb,CanvasText 30%,transparent);transition:background .18s}
 .track .knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .sw .track[aria-checked="true"]{background:var(--dsw-alias-brand-primary,#4D6BFE)}
 .sw .track[aria-checked="true"] .knob{transform:translateX(16px)}
-.sw .hint{opacity:.6;font-size:12px;max-width:36ch}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:7px 8px;vertical-align:top;border-top:1px solid color-mix(in srgb,CanvasText 9%,transparent)}
+.sw .hint{opacity:.6;font-size:12px;max-width:36ch;min-width:0;overflow-wrap:anywhere}
+.scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+table{width:100%;min-width:640px;border-collapse:collapse;font-size:13px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){white-space:nowrap}
+th,td{text-align:left;padding:7px 8px;vertical-align:top;overflow-wrap:anywhere;border-top:1px solid color-mix(in srgb,CanvasText 9%,transparent)}
 th{font-size:11.5px;opacity:.6;font-weight:500;border-top:0}
-code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace}
+code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
 .note{font-size:11.5px;opacity:.62;margin-top:2px}
 .muted{font-size:11.5px;opacity:.55;margin-left:6px}
 .why{opacity:.6;font-size:12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid color-mix(in srgb,CanvasText 22%,transparent);background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;gap:7px}
+.chip{font:inherit;font-size:12.5px;max-width:100%;padding:5px 11px;border-radius:999px;border:1px solid color-mix(in srgb,CanvasText 22%,transparent);background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}
 .chip.on{border-color:var(--dsw-alias-brand-primary,#4D6BFE);color:var(--dsw-alias-brand-primary,#4D6BFE)}
 .chip:disabled{opacity:.55;cursor:default}
 .chip .sub{opacity:.55;font-size:11px}
 .stats{display:flex;gap:26px;flex-wrap:wrap;font-size:12.5px;opacity:.75}
 .busy{opacity:.5}
 .err{color:#d33;font-size:12.5px;min-height:1.2em;margin-top:8px}
+@media (max-width:640px){
+  main{padding:16px 12px 44px}
+  section{padding:12px 12px}
+  .switches{gap:12px 16px}
+  .sw .hint{max-width:100%}
+  .stats{gap:8px 18px}
+  .scroll table{min-width:0}
+  .scroll th:nth-child(4),.scroll td:nth-child(4){display:none}
+  .scroll th,.scroll td{white-space:normal}
+  .scroll th:first-child,.scroll td:first-child,.scroll th:nth-child(2),.scroll td:nth-child(2),.scroll th:nth-child(3),.scroll td:nth-child(3){white-space:nowrap}
+}
 </style></head>
 <body><main>
 <h1>dsh-loom</h1>
@@ -133,8 +148,10 @@ code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace}
 
 <section>
   <h2>角色 → harness → 路由组</h2>
+  <div class="scroll">
   <table><thead><tr><th>角色</th><th>harness</th><th>组</th><th>依据</th></tr></thead>
   <tbody>${roleRows(auto)}</tbody></table>
+  </div>
   <div class="stats" style="margin-top:10px">
     <span>难度 ${escapeHtml(auto.difficulty || auto.difficultyRule || '—')}</span>
     <span>任务 ${total.length} 个战役 · $${budget.toFixed(4)}</span>
@@ -199,7 +216,7 @@ code{font:12.5px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace}
 </body></html>`
 }
 
-// The page and the JSON it reads. The route is a prefix so `/dsh-loom/ui` and
+// The page and the JSON it reads. The route is a prefix so `/dsh-loom/board` and
 // anything under it answer the page, while POST stays on the one route that
 // already knows how to write settings.
 export function boardRoute({ runtime, config }) {
@@ -207,13 +224,37 @@ export function boardRoute({ runtime, config }) {
     name: 'dsh-loom-board',
     kind: 'prefix',
     path: BOARD_PATH,
-    handler(req) {
-      if ((req?.method ?? 'GET').toUpperCase() !== 'GET') {
-        return { status: 405, headers: { allow: 'GET' }, body: 'method not allowed' }
+    // The host hands the route a real response object and waits for it to be
+    // written. A handler that only *returns* a decision leaves the socket open,
+    // which looks exactly like a dead port -- that is how this page first
+    // failed. Decide, then write, then return the decision for the spec.
+    handler: async (req, res) => {
+      const decision = decide(req)
+      if (res && typeof res.writeHead === 'function') {
+        res.writeHead(decision.status, decision.headers)
+        if (typeof res.end === 'function') res.end(decision.body)
       }
+      return decision
+    },
+  }
+
+  function decide(req) {
+    if ((req?.method ?? 'GET').toUpperCase() !== 'GET') {
+      return { status: 405, headers: { allow: 'GET' }, body: 'method not allowed' }
+    }
+    // A handler that throws leaves the request hanging on this host -- the page
+    // then looks like a dead port rather than a bug. Answer with the error
+    // instead, so the next reader sees which field was missing.
+    try {
       const state = panelState({ runtime, config })
       return { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: renderBoard(state) }
-    },
+    } catch (error) {
+      return {
+        status: 500,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+        body: `the board page could not read the state: ${error?.message ?? error}`,
+      }
+    }
   }
 }
 

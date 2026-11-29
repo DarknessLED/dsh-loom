@@ -525,6 +525,8 @@ const standing = [
   // The board page is the surface the host renders itself: the composer
   // switches live in a client bundle this host never boots.
   'tests/self59/the-board-page-is-served-by-the-host.test.mjs',
+  // A 420px screenshot showed the role table running off the right edge.
+  'tests/self59/the-board-fits-a-narrow-window.test.mjs',
   'tests/self59/the-profile-bundle-is-generated-not-hand-edited.test.mjs',
   // The switches vanished from the composer when the host stopped calling back
   // its slots injection; a host that hands the slots service over directly must

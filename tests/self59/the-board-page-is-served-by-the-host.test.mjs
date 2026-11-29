@@ -96,13 +96,24 @@ const state = {
 //    that answered POST would be a second settings path with none of the audit.
 {
   const route = boardRoute({ runtime: { listCampaigns: () => [], get: () => null, settingsState: () => ({}) }, config: {} })
-  const res = route.handler({ method: 'POST', url: BOARD_PATH })
+  const res = await route.handler({ method: 'POST', url: BOARD_PATH })
   assert.equal(res.status, 405)
   assert.equal(res.headers.allow, 'GET')
-  const get = route.handler({ method: 'GET', url: BOARD_PATH })
+  const get = await route.handler({ method: 'GET', url: BOARD_PATH })
   assert.equal(get.status, 200)
   assert.match(get.headers['content-type'], /text\/html/)
-  ok('the page answers GET and refuses POST by name')
+
+  // The host waits for the route to *write* the response; a handler that only
+  // returns a decision leaves the socket open and the page looks like a dead
+  // port. This is the assertion that would have caught that.
+  const written = []
+  const fake = { writeHead: (status, headers) => written.push({ status, headers }), end: (body) => written.push({ body }) }
+  const decided = await route.handler({ method: 'GET', url: BOARD_PATH }, fake)
+  assert.equal(written[0]?.status, 200)
+  assert.match(String(written[0]?.headers?.['content-type']), /text\/html/)
+  assert.ok(String(written[1]?.body).includes('role="switch"'), 'and it writes the page, not just the status')
+  assert.equal(decided.status, 200, 'the decision is still returned for the spec')
+  ok('the page answers GET, refuses POST, and writes what it decided')
 }
 
 // 5. Everything interpolated is escaped: a campaign id or a reason is data from

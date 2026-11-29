@@ -249,7 +249,11 @@ export function modelChoiceFor(stage, config) {
   // and then the premium one. It is a test knob, so it sits above everything and
   // is named after what it is: a plan, not a role's preference.
   const plan = typeof models?.plan === 'string' ? models.plan.trim() : ''
-  if (plan === 'premium' || plan === 'free') return plan
+  // Any group the install actually offers, not just the two the A/B was first
+  // written for: `balanced` is the gateway's own split and was silently ignored
+  // because this line listed its siblings by name.
+  const offered = Object.keys(models?.groups && typeof models.groups === 'object' ? models.groups : MODEL_GROUPS)
+  if (plan && offered.includes(plan)) return plan
   const perRole = models?.perRole && typeof models.perRole === 'object' ? models.perRole : {}
   const perStage = models?.perStage && typeof models.perStage === 'object' ? models.perStage : {}
   // The role's own intent sits between the install's two overrides and its
