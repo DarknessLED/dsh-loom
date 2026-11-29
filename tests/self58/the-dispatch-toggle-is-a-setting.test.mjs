@@ -59,7 +59,7 @@ function runtimeStub(h) {
   // and the round records another.
   assert.deepEqual(
     state.dispatch.arms,
-    { triage: 'dsh', spec: 'cc', implement: 'codex', verify: 'gcli', review: 'agy' },
+    { triage: 'dsh', spec: 'cc', implement: 'codex', verify: 'gcli', review: 'cc' },
     'and the arm a bench measured each stage wants',
   )
   assert.equal(state.dispatch.armExecution, 'off', 'whether naming an arm has become running it')

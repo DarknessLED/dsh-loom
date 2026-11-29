@@ -51,7 +51,7 @@ const off = { session: { dispatch: { enabled: false, stages } } }
   )
   assert.deepEqual(
     plan.stages.map((s) => s.arm),
-    ['dsh', 'cc', 'codex', 'gcli', 'agy'],
+    ['dsh', 'cc', 'codex', 'gcli', 'cc'],
     'and the measured arm of that stage, not a guess',
   )
   assert.equal(plan.stage, 'implement', 'a task that says nothing runs in the implementing stage')

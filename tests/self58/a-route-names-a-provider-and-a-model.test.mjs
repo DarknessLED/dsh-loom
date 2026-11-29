@@ -116,7 +116,7 @@ ok('each arm names a T3 provider, or null when T3 does not ship that harness')
   assert.equal(plan.stageFrom, 'taskKind')
   assert.equal(plan.model, 'group/smart-split', 'the per-stage model wins')
   assert.equal(plan.execute, false, 'off is the default')
-  assert.equal(plan.armTarget, 'agy')
+  assert.equal(plan.armTarget, 'cc')
   assert.equal(plan.stages.find((s) => s.stage === 'implement').model, DEFAULT_ARM_MODEL)
 
   const eager = dispatchPlan({ task: { id: 't' }, config: { session: { dispatch: { ...config.session.dispatch, armExecution: 'execute' } } }, role: 'worker' })
@@ -153,6 +153,20 @@ ok('each arm names a T3 provider, or null when T3 does not ship that harness')
   assert.equal(chosen.model, 'auto/deepseek-v4.1-flash')
   assert.equal(chosen.adjusted, false, 'an advertised model is not substituted')
   ok('a provider cache that names each model by slug still advertises them')
+}
+
+// 9. A catalog that has not learned the new route yet falls back *inside the same
+//    group*. Choosing group/smart-split when the campaign asked for free would run
+//    the expensive side of an A/B and file it under the cheap side's name.
+{
+  const list = ['group/smart-split', 'auto/deepseek-v4.1-flash', 'opencode-go/hungerg-free']
+  const same = pickAdvertisedModel(list, 'group/free-group', { fallbacks: ['opencode-go/hungerg-free'] })
+  assert.equal(same.model, 'opencode-go/hungerg-free', 'the free fallback wins over the premium group')
+  assert.equal(same.adjusted, true)
+  assert.match(same.reason, /free-tier/)
+  const none = pickAdvertisedModel(list, 'group/free-group')
+  assert.equal(none.model, 'group/smart-split', 'with no fallback named, the old preference still applies')
+  ok('an unadvertised route falls back inside its own group, never across groups')
 }
 
 done()

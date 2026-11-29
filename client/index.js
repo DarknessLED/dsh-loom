@@ -3784,8 +3784,20 @@ window.__ModuleLoader__.load({
       var CardView = Card(react)
       var PanelView = Panel(react, CardView)
 
+      // Three shapes of the same service, newest first: a dynamic Client half
+      // reads services through `ctx.get`, a plugin installed the older way is
+      // handed `ctx.slots`, and the oldest bundles asked for it through
+      // `ctx.inject`. All three must work, because a host that removes one of
+      // them fails silently -- the bundle loads, `apply` runs, nothing
+      // registers, and the switches and the sidebar icon both vanish with no
+      // error on screen.
       var direct = ctx && ctx.slots && typeof ctx.slots.inject === 'function'
-      if (!direct && typeof ctx.inject !== 'function') return
+      var fetched = ctx && !direct && typeof ctx.get === 'function' ? ctx.get('slots') : null
+      var hasFetched = Boolean(fetched) && typeof fetched.inject === 'function'
+      if (!direct && !hasFetched && typeof ctx.inject !== 'function') {
+        console.error('[loom] no slot service on this host: switches and panel not mounted')
+        return
+      }
       var ComposerPills = Pills(react)
 
       // Two ways to reach the slot service, and the shorter one is the newer:
@@ -3833,13 +3845,17 @@ window.__ModuleLoader__.load({
         })
       }
 
-      if (ctx && ctx.slots && typeof ctx.slots.inject === 'function') {
+      if (direct) {
         mount(ctx.slots)
         return
       }
-      if (typeof ctx.inject === 'function') {
-        ctx.inject(['slots'], function (scope) { mount(scope && scope.slots) })
+      if (hasFetched) {
+        mount(fetched)
+        return
       }
+      ctx.inject(['slots'], function (scope) {
+        mount(scope && (scope.slots || (typeof scope.get === 'function' ? scope.get('slots') : null)))
+      })
     }
 
     exports.apply = apply

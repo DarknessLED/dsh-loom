@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { svc } from '../core/services.js'
 import { modelChainFor } from './models.js'
-import { pickAdvertisedModel, readProviders, routeFor, runViaT3 } from './arms.js'
+import { pickAdvertisedModel, readProviders, routeFor, runViaCli, runViaT3 } from './arms.js'
 
 function textOf(output) {
   if (!Array.isArray(output)) return ''
@@ -255,7 +255,7 @@ export class Dispatcher {
    * slug does not say who served it and the per-model table would merge two
    * different harnesses under one name.
    */
-  async delegate({ prompt, cwd, timeoutMs, label, arm = null, model = null, armExecution = null }) {
+  async delegate({ prompt, cwd, timeoutMs, label, arm = null, model = null, modelFallbacks = [], armExecution = null }) {
     if (!arm || arm === 'dsh') {
       this.armNote = null
       return null
@@ -271,15 +271,26 @@ export class Dispatcher {
       this.log(`${label}: ${arm} not routable (${route.reason}); the loop's own child runs it`)
       return null
     }
-    const picked = pickAdvertisedModel(route.models, model)
+    // Two transports, one seam: T3 starts the harnesses it publishes a provider
+    // for, and an arm with no provider (Gemini CLI) is started directly. The
+    // record says which one ran, because "codex" and "gcli" differ in who owns
+    // the sandbox and the credentials.
+    const transport = route.transport === 'cli' ? 'cli' : 't3'
+    const picked = pickAdvertisedModel(route.models, model, { fallbacks: modelFallbacks })
     this.log(
-      `${label}: ${arm} -> T3 ${route.provider} on ${picked.model}${picked.adjusted ? ` (${picked.reason})` : ''}`,
+      transport === 'cli'
+        ? `${label}: ${arm} -> CLI on ${picked.model}${picked.adjusted ? ` (${picked.reason})` : ''}`
+        : `${label}: ${arm} -> T3 ${route.provider} on ${picked.model}${picked.adjusted ? ` (${picked.reason})` : ''}`,
     )
-    const run = await this.armRun({ cwd, prompt, provider: route.provider, model: picked.model, timeoutMs })
+    const run =
+      transport === 'cli'
+        ? await runViaCli({ cwd, prompt, arm, model: picked.model, timeoutMs })
+        : await this.armRun({ cwd, prompt, provider: route.provider, model: picked.model, timeoutMs })
     this.armNote = {
       arm,
       routable: true,
       executed: true,
+      transport,
       provider: route.provider,
       model: picked.model,
       adjusted: picked.adjusted,
@@ -295,8 +306,8 @@ export class Dispatcher {
       timedOut: run.timedOut === true,
       error: ok ? null : run.error ?? `the ${route.provider} run did not complete`,
       failureKind: ok ? 'ok' : run.timedOut ? 'timeout' : 'died',
-      model: `${route.provider}/${picked.model}`,
-      modelsTried: [`${route.provider}/${picked.model}`],
+      model: `${transport === 'cli' ? arm : route.provider}/${picked.model}`,
+      modelsTried: [`${transport === 'cli' ? arm : route.provider}/${picked.model}`],
       modelSwitch: null,
       // The host does not meter another program's tokens for us, so billing is
       // unknown rather than zero: a zero here would claim the attempt was free.
@@ -321,13 +332,13 @@ export class Dispatcher {
    *   failureKind:'ok'|'timeout'|'context'|'tokens'|'died'|'exhausted',
    *   model:string|null, modelsTried:string[], modelSwitch:{from:string|null,to:string|null}|null}>}
    */
-  async run(prompt, { cwd, timeoutMs = 20 * 60_000, label = 'attempt', model = null, models, failures = 0, onStart = null, preset = null, arm = null, armExecution = null } = {}) {
+  async run(prompt, { cwd, timeoutMs = 20 * 60_000, label = 'attempt', model = null, modelFallbacks = [], models, failures = 0, onStart = null, preset = null, arm = null, armExecution = null } = {}) {
     if (this.disposed) throw new Error('dispatcher disposed')
     // A stage that named another harness may be run by the host that owns it. This
     // happens before the subagent path on purpose: a delegated arm does not need a
     // DSH child at all, and pretending it does would make the transport depend on
     // the thing it replaces.
-    const delegated = await this.delegate({ prompt, cwd, timeoutMs, label, arm, model, armExecution })
+    const delegated = await this.delegate({ prompt, cwd, timeoutMs, label, arm, model, modelFallbacks, armExecution })
     if (delegated) return delegated
     const subagents = svc(this.ctx, 'subagents')
     if (!subagents?.startActivation) throw new Error('subagents.startActivation is unavailable in this host')

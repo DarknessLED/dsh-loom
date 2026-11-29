@@ -1,14 +1,13 @@
 // The two switches disappeared from the composer while the host half kept
 // working: `/dsh-loom/state` answered, the settings were being written, and the
-// browser half had registered nothing at all. The cause was the way it asked for
-// the slot service -- `ctx.inject(['slots'], …)` -- which the repository's host
-// update stopped calling back, while an installed plugin (dsh-unlag) reaches
-// `ctx.slots` directly.
+// browser half had registered nothing at all. Every host shape must mount them,
+// because the failure mode is silent -- the bundle loads, `apply` runs, nothing
+// registers, and both the switches and the sidebar icon vanish with no error on
+// screen.
 //
-// A spec that greps for both branches would pass even if neither ran, so this
-// one runs the bundle the way the host does: through the lazy-CJS loader, twice,
-// against two different contexts. The one that matters is the first: a host that
-// hands over `ctx.slots` and has no `ctx.inject` at all.
+// A spec that greps for the branches would pass even if none ran, so this one
+// runs the bundle the way the host does: through the lazy-CJS loader, against
+// each context shape in turn.
 //   node tests/self58/the-switches-mount-whichever-way-the-host-hands-slots.test.mjs
 import assert from 'node:assert/strict'
 
@@ -53,25 +52,49 @@ function slotService(collected) {
   }
 }
 
-// 1. The host that has `ctx.slots` and nothing else. This is the shape the
-//    repository's host now uses, and the one that silently rendered nothing.
-{
-  const seen = []
-  const ctx = { slots: slotService(seen) }
-  captured.module.apply(ctx)
-  const rows = seen
+/** The three registrations, as `slot#id`, sorted. */
+function mountRows(seen) {
+  return seen
     .filter((entry) => entry.spec)
     .map((entry) => `${entry.spec.name}#${entry.spec.id || entry.spec.key}`)
     .sort()
-  assert.deepEqual(
-    rows,
-    ['conversation.input.left#dsh-loom-pills', 'main#dsh-loom', 'sidebar.panellist#dsh-loom'],
-    `the composer switch and the sidebar entry both register, got: ${rows.join(', ')}`,
-  )
-  ok('a host handing over ctx.slots mounts both switches and the sidebar entry')
 }
 
-// 2. An older host that only offers `ctx.inject(['slots'], …)`. Keeping it means
+const BOTH = ['conversation.input.left#dsh-loom-pills', 'main#dsh-loom', 'sidebar.panellist#dsh-loom']
+
+// 1. The newest host hands a dynamic Client half a `get` function and no
+//    `ctx.slots` and no `ctx.inject`. This is the shape that renders nothing.
+{
+  const seen = []
+  const asked = []
+  const ctx = {
+    get(key) {
+      asked.push(key)
+      return key === 'slots' ? slotService(seen) : null
+    },
+  }
+  captured.module.apply(ctx)
+  assert.ok(asked.includes('slots'), 'apply asks the host for the slot service by name')
+  assert.deepEqual(mountRows(seen), BOTH, `ctx.get mounts all three, got: ${mountRows(seen).join(', ')}`)
+  ok('a host that only offers ctx.get mounts both switches and the sidebar entry')
+}
+
+// 2. A host that hands `ctx.slots` over directly. It wins over `get`, because a
+//    service already in hand is the cheaper answer and the one the host chose.
+{
+  const seen = []
+  const ctx = {
+    slots: slotService(seen),
+    get() {
+      throw new Error('the service was already handed over; asking again is a second truth')
+    },
+  }
+  captured.module.apply(ctx)
+  assert.deepEqual(mountRows(seen), BOTH, 'the direct service still mounts all three')
+  ok('a host handing over ctx.slots mounts all three and does not ask again')
+}
+
+// 3. An older host that only offers `ctx.inject(['slots'], …)`. Keeping it means
 //    the same bundle still works where the direct service is not exposed.
 {
   const seen = []
@@ -82,15 +105,24 @@ function slotService(collected) {
     },
   }
   captured.module.apply(ctx)
-  assert.equal(seen.filter((entry) => entry.spec).length, 3, 'the legacy path still registers all three')
+  assert.deepEqual(mountRows(seen), BOTH, 'the legacy path still registers all three')
   ok('the older ctx.inject hand-over still mounts them')
 }
 
-// 3. Neither service: the bundle must do nothing rather than throw, because a
-//    client half that throws takes the whole plugin page down with it.
+// 4. No service at all: the bundle must do nothing rather than throw, because a
+//    client half that throws takes the whole plugin page down with it -- and it
+//    must say so, or the next disappearance is again a silent one.
 {
-  assert.doesNotThrow(() => captured.module.apply({}), 'a context without slots is tolerated')
-  ok('a context with no slot service is a no-op, not an exception')
+  const errors = []
+  const original = console.error
+  console.error = (...args) => errors.push(args.join(' '))
+  try {
+    assert.doesNotThrow(() => captured.module.apply({}), 'a context without slots is tolerated')
+  } finally {
+    console.error = original
+  }
+  assert.match(errors.join('\n'), /no slot service/, 'a host with no slot service is named, not swallowed')
+  ok('a context with no slot service is a no-op that says why')
 }
 
 done()

@@ -1936,6 +1936,13 @@ export async function runRound({ runtime, view, config, dispatcher, log, notify 
             dispatch: {
               ...config.session?.dispatch,
               armExecution: armWanted ? 'execute' : 'off',
+              // One group for every role, for the length of a campaign: this is
+              // the A/B switch the routing question needs, and it is a policy
+              // field so two campaigns can answer it side by side.
+              models: {
+                ...config.session?.dispatch?.models,
+                plan: policy.modelPlan ?? config.session?.dispatch?.models?.plan ?? null,
+              },
             },
           },
         }
@@ -1989,6 +1996,10 @@ export async function runRound({ runtime, view, config, dispatcher, log, notify 
           // Executing the arm is a separate permission from naming it (see
           // src/dispatch/arms.js); `armExecution` is what turns one into the other.
           ...(stagePlan ? { arm: stagePlan.armTarget, armExecution: stagePlan.execute ? 'execute' : null } : {}),
+          // The provider catalog can lag the gateway; the fallback is the same
+          // group's own free route, passed with the request so the record can
+          // say which slug actually ran.
+          ...(stagePlan?.modelFallbacks?.length ? { modelFallbacks: stagePlan.modelFallbacks } : {}),
         })
         // The child is disposed by now, so the denial has nothing left to guard:
         // leaving it in the map would refuse a later attempt that reused the id.

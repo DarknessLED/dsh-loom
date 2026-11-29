@@ -14,7 +14,7 @@
  * records the arm that stage's measurement favoured *and the number that carried
  * the decision*, because a routing table without its basis is a preference
  * dressed as a finding. The arm is a declared target, not an execution: nothing
- * in this loop spawns `cc`/`codex`/`gcli`/`agy` today. It is written onto the
+ * in this loop spawns `cc`/`codex`/`gcli` today. It is written onto the
  * attempt as `armTarget` so the day a second harness exists, the record already
  * says where this round would have gone and on what evidence.
  *
@@ -54,8 +54,8 @@ export const ARMS = {
     why: 'cheapest single-command run (build class in 16.9s with 6 tool calls)',
   },
   review: {
-    arm: 'agy',
-    why: 'shortest wall clock (170s against 208-259s) and it never saw the implementer reasoning',
+    arm: 'cc',
+    why: 'read-most harness again, and review is reading: agy was faster in the bench (170s against 208-259s) but there is no T3 provider that starts it, so a plan naming agy would name a harness nothing can run',
   },
 }
 
@@ -166,7 +166,7 @@ export function presetFor(plan, stage) {
  * that will be gone when the plan changes — which is exactly what has to be
  * possible once `gpt-6.2-sol` or `claude-opus-5-5` show up.
  */
-export const MODEL_GROUPS = { premium: 'auto/deepseek-v4.1-flash', free: 'opencode-go/hungerg-free' }
+export const MODEL_GROUPS = { premium: 'auto/deepseek-v4.1-flash', free: 'group/free-group' }
 
 /** Which group a role asks for by default; measured work wants the stronger one. */
 export const ROLE_MODEL_GROUPS = {
@@ -242,6 +242,18 @@ export function modelGroupFor(stage, config) {
   return resolveModel(choice, config).group
 }
 
+// T3 validates a model slug against the catalog it last fetched, and that catalog
+// lags the gateway: `group/free-group` is a live route while codex's cached list
+// still names only the free models it learned earlier. A fallback inside the same
+// group keeps an A/B on the side the campaign asked for, and is recorded as an
+// adjustment rather than hidden.
+export function fallbacksFor(stage, config) {
+  const group = modelGroupFor(stage, config)
+  const table = config?.session?.dispatch?.models?.groupFallbacks
+  const list = group && table ? table[group] : null
+  return Array.isArray(list) ? list.filter((m) => typeof m === 'string' && m) : []
+}
+
 /**
  * The plan for one dispatch, or null when the switch is off.
  *
@@ -286,6 +298,7 @@ export function dispatchPlan({ task, config, role = null, planRoles = null } = {
       preset,
       model: modelFor(name, config),
       modelGroup: modelGroupFor(name, config),
+      modelFallbacks: fallbacksFor(name, config),
       ...armFor(name),
     }
   })
@@ -298,6 +311,7 @@ export function dispatchPlan({ task, config, role = null, planRoles = null } = {
     preset: current.preset,
     model: current.model,
     modelGroup: current.modelGroup,
+    modelFallbacks: current.modelFallbacks,
     armTarget: current.arm,
     armWhy: current.why,
     roles: wanted,

@@ -178,7 +178,12 @@ export const DEFAULT_CONFIG = {
         // "let each role state its own intent". Named `plan` because it plans the
         // instal's model level, and it outranks every per-role answer.
         plan: null,
-        groups: { premium: 'auto/deepseek-v4.1-flash', free: 'opencode-go/hungerg-free' },
+        groups: { premium: 'auto/deepseek-v4.1-flash', free: 'group/free-group' },
+        // The provider catalogs T3 keeps go stale faster than the gateway changes:
+        // group/free-group is a real route while codex's cached list still only
+        // names the free models it learned earlier. Falling back inside the same
+        // group keeps an A/B on the side it asked for.
+        groupFallbacks: { free: ['opencode-go/hungerg-free', 'opencode-go/hy4-flash-free'], premium: [] },
         perRole: { triage: 'free', spec: 'premium', implement: 'premium', verify: 'free', review: 'premium' },
         perStage: {},
       },

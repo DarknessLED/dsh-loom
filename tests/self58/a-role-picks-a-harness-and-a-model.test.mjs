@@ -41,7 +41,7 @@ test('each role states an intent, and the intent has a default', () => {
 })
 
 test('a group name resolves through the install, a slug stays a slug', () => {
-  const config = configWith({ models: { default: 'auto/deepseek-v4.1-flash', groups: { premium: 'gpt-6.2-sol', free: 'opencode-go/hungerg-free' }, perRole: {} } })
+  const config = configWith({ models: { default: 'auto/deepseek-v4.1-flash', groups: { premium: 'gpt-6.2-sol', free: 'group/free-group' }, perRole: {} } })
   assert.deepEqual(resolveModel('premium', config), { model: 'gpt-6.2-sol', group: 'premium' })
   assert.deepEqual(resolveModel('gpt-6.2-sol', config), { model: 'gpt-6.2-sol', group: 'premium' }, 'the same slug written as a value is the same group')
   assert.deepEqual(resolveModel('commandcode/unknown', config), { model: 'commandcode/unknown', group: null })
@@ -58,7 +58,7 @@ test('per role beats per stage beats the default, and the group travels with it'
   assert.equal(modelGroupFor('implement', pinned), null)
 
   const perRole = configWith({ models: { default: 'auto/deepseek-v4.1-flash', perStage: { implement: 'commandcode/gpt-6.2-sol' }, perRole: { implement: 'free' } } })
-  assert.equal(modelFor('implement', perRole), 'opencode-go/hungerg-free')
+  assert.equal(modelFor('implement', perRole), 'group/free-group')
   assert.equal(modelGroupFor('implement', perRole), 'free')
 })
 
@@ -82,10 +82,10 @@ test('a plan names a harness and a model for every role it lists', () => {
 test('switching the whole install to the free group moves every role at once', () => {
   const free = configWith({ models: { plan: 'free', default: 'auto/deepseek-v4.1-flash', perRole: {} } })
   for (const role of STAGES) {
-    assert.equal(modelFor(role, free), 'opencode-go/hungerg-free')
+    assert.equal(modelFor(role, free), 'group/free-group')
     assert.equal(modelGroupFor(role, free), 'free')
   }
-  const premium = configWith({ models: { plan: 'premium', default: 'opencode-go/hungerg-free', perRole: { verify: 'free' } } })
+  const premium = configWith({ models: { plan: 'premium', default: 'group/free-group', perRole: { verify: 'free' } } })
   assert.equal(modelFor('verify', premium), 'auto/deepseek-v4.1-flash', 'the plan level outranks a role preference')
 })
 

@@ -42,7 +42,7 @@ import { ok, done } from '../chaos/fixture.mjs'
   assert.equal(ARMS.spec.arm, 'cc', 'spec: most reads before writing')
   assert.equal(ARMS.implement.arm, 'codex', 'implement: fewest edit attempts')
   assert.equal(ARMS.verify.arm, 'gcli', 'verify: cheapest single-command run')
-  assert.equal(ARMS.review.arm, 'agy', 'review: shortest wall clock, no sight of the implementer')
+  assert.equal(ARMS.review.arm, 'cc', 'review: reads before judging')
   assert.match(ARMS.verify.why, /16\.9s|6 tool/, 'verify keeps its measured cost')
   assert.match(ARMS.implement.why, /12|13-24/, 'implement keeps its edit-attempt counts')
   ok('the five arms are the measured ones, with their numbers intact')
@@ -61,7 +61,7 @@ import { ok, done } from '../chaos/fixture.mjs'
   const on = { session: { dispatch: { enabled: true, stages: DEFAULT_CONFIG.session.dispatch.stages } } }
   const review = dispatchPlan({ task: { id: 'r1', stage: 'review' }, config: on })
   assert.equal(review.stage, 'review')
-  assert.equal(review.armTarget, 'agy', 'a review task targets the reviewing arm')
+  assert.equal(review.armTarget, 'cc', 'a review task targets the reviewing arm')
   assert.match(review.armWhy, /170s|208|reasoning/i, 'and says on what evidence')
   const plain = dispatchPlan({ task: { id: 'p1' }, config: on })
   assert.equal(plain.armTarget, 'codex', 'a task that declares nothing targets implementation')

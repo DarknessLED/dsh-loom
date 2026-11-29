@@ -527,6 +527,13 @@ const standing = [
   // mount them too. (No bracket characters here: this list is parsed up to the
   // first closing bracket.)
   'tests/self58/the-switches-mount-whichever-way-the-host-hands-slots.test.mjs',
+  // A harness the plan names must be one the delegate can start: gcli has no T3
+  // provider, so it is started directly against magpie instead of silently falling
+  // back to the loop's own child.
+  'tests/self58/a-cli-arm-is-started-not-substituted.test.mjs',
+  // A routing question is answered by running it twice: a campaign may put every
+  // role on the free group, and the ledger must show that group on the attempt.
+  'tests/self58/a-campaign-can-cross-the-model-groups.test.mjs',
   'tests/self58/a-role-picks-a-harness-and-a-model.test.mjs',
   'tests/self58/a-change-can-declare-its-own-roles.test.mjs',
   'tests/self58/the-two-plans-can-be-printed.test.mjs',

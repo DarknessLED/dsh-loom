@@ -20,9 +20,9 @@
  *     name that is not on the list is adjusted once, visibly, and reported.
  */
 import { spawn as nodeSpawn } from 'node:child_process'
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 /** Arm names as the benchmark measured them. */
 export const ARM_PROVIDERS = {
@@ -103,9 +103,16 @@ export function parseT3Reply(stdout) {
  * The caller records `adjusted` so a silently substituted model never reads as a
  * routing decision.
  */
-export function pickAdvertisedModel(advertised, wanted) {
+export function pickAdvertisedModel(advertised, wanted, { fallbacks = [] } = {}) {
   const list = (Array.isArray(advertised) ? advertised : []).filter((m) => typeof m === 'string' && m)
   if (wanted && list.includes(wanted)) return { model: wanted, adjusted: false, reason: 'advertised' }
+  // A gateway publishes a route the provider catalog may not have learned yet.
+  // For a routing group the honest substitute is another model in the same
+  // group, not any routing group: choosing group/smart-split when the campaign
+  // asked for free would run the expensive side of an A/B and record the cheap
+  // side's name. The catalog's own stale entry is the fallback, named as such.
+  const fallback = (Array.isArray(fallbacks) ? fallbacks : []).find((m) => typeof m === 'string' && list.includes(m))
+  if (fallback) return { model: fallback, adjusted: true, reason: `not in the provider catalog yet; the free-tier ${fallback} is` }
   if (!list.length) return { model: wanted ?? null, adjusted: false, reason: 'no list' }
   const group = list.find((m) => m.startsWith('group/') || m.startsWith('auto/'))
   if (group) return { model: group, adjusted: true, reason: `not advertised; a routing group is (${group})` }
@@ -160,11 +167,64 @@ export function readProviders({ home = homedir(), fs = { readFileSync, readdirSy
   return out
 }
 
+/**
+ * Harnesses nobody publishes as a T3 provider, run as a plain CLI instead.
+ *
+ * `gcli` is Google's Gemini CLI. T3 does list an `antigravity` provider, but
+ * that is a different program (Antigravity, the Google/Windsurf agent app) --
+ * routing `gcli` through it would claim one harness ran while another one did.
+ * So this arm gets its own transport, and it needs nothing but the bundle path:
+ * the gateway URL is magpie, the API key is the literal `magpie` the gateway
+ * accepts, and the CLI home is ours because Gemini CLI insists on an auth
+ * selection on disk before it starts.
+ */
+export const CLI_ARMS = { gcli: { env: 'LOOM_GCLI_BUNDLE', why: 'Gemini CLI, run directly' } }
+
+const MAGPIE = 'http://127.0.0.1:3425'
+
+/** Where the Gemini CLI bundle and its home live, from the environment. */
+export function cliPaths({ env = process.env, home = homedir() } = {}) {
+  const bundle = typeof env?.LOOM_GCLI_BUNDLE === 'string' ? env.LOOM_GCLI_BUNDLE.trim() : ''
+  const node = typeof env?.LOOM_NODE === 'string' && env.LOOM_NODE.trim() ? env.LOOM_NODE.trim() : process.execPath
+  const cliHome =
+    typeof env?.LOOM_GCLI_HOME === 'string' && env.LOOM_GCLI_HOME.trim()
+      ? env.LOOM_GCLI_HOME.trim()
+      : join(home, '.dsh', 'gemini-home')
+  const baseUrl =
+    typeof env?.LOOM_MAGPIE_URL === 'string' && env.LOOM_MAGPIE_URL.trim() ? env.LOOM_MAGPIE_URL.trim() : MAGPIE
+  return { bundle: bundle || null, node, cliHome, baseUrl }
+}
+
+/** Can this arm run as a CLI, and with what? */
+export function cliRoute(arm, { env = process.env, home = homedir(), exists = existsSync } = {}) {
+  const spec = CLI_ARMS[arm]
+  if (!spec) return null
+  const paths = cliPaths({ env, home })
+  if (!paths.bundle) {
+    return { routable: false, transport: 'cli', reason: `set ${spec.env} to the ${arm} bundle path`, models: [], paths }
+  }
+  if (!exists(paths.bundle)) {
+    return {
+      routable: false,
+      transport: 'cli',
+      reason: `${spec.env} points at ${paths.bundle}, which is not there`,
+      models: [],
+      paths,
+    }
+  }
+  return { routable: true, transport: 'cli', reason: `${spec.why} against magpie`, provider: null, models: [], paths }
+}
+
 /** Can this arm be started at all, and by whom? */
-export function routeFor(arm, { providers = {}, home = homedir(), exists = existsSync } = {}) {
+export function routeFor(arm, { providers = {}, home = homedir(), exists = existsSync, env = process.env } = {}) {
   const provider = ARM_PROVIDERS[arm] ?? null
   if (!arm || arm === 'dsh') return { routable: false, reason: 'the loop runs this one itself', provider: null, models: [] }
-  if (!provider) return { routable: false, reason: `no T3 provider ships the ${arm} harness`, provider: null, models: [] }
+  if (!provider) {
+    // No T3 provider ships this harness; a plain CLI may still be able to run it.
+    const via = cliRoute(arm, { env, home, exists })
+    if (via) return via
+    return { routable: false, reason: `no T3 provider ships the ${arm} harness`, provider: null, models: [] }
+  }
   const known = providers[provider]
   if (!known) return { routable: false, reason: `T3 has no provider instance ${provider}`, provider, models: [] }
   if (known.enabled === false || (known.status && known.status !== 'ready')) {
@@ -355,4 +415,127 @@ export async function runViaT3({
     result = { ...result, project: { dir, registered: added.ok, note: added.reason } }
   }
   return result
+}
+
+/**
+ * Run one arm as a CLI against magpie, with the environment Gemini CLI needs.
+ *
+ * `--approval-mode yolo` is not a shortcut: without it the write tools stay
+ * unauthorised and the run fails on its first edit. stdin is `ignore` because
+ * inheriting a pipe makes it die with `EBADF`.
+ */
+export async function runViaCli({
+  cwd,
+  prompt,
+  arm,
+  model,
+  timeoutMs = 20 * 60_000,
+  env = process.env,
+  home = homedir(),
+  spawn = nodeSpawn,
+  exists = existsSync,
+} = {}) {
+  const route = cliRoute(arm, { env, home, exists })
+  if (!route || !route.routable) {
+    return { ok: false, reply: null, error: route?.reason ?? `no CLI transport for ${arm}`, wallMs: 0, timedOut: false }
+  }
+  const { node, bundle, cliHome, baseUrl } = route.paths
+  const settings = join(cliHome, '.gemini', 'settings.json')
+  try {
+    mkdirSync(dirname(settings), { recursive: true })
+    if (!exists(settings)) {
+      writeFileSync(settings, JSON.stringify({ security: { auth: { selectedType: 'gemini-api-key' } } }), 'utf8')
+    }
+  } catch {
+    /* a home the CLI cannot prepare is reported by the run itself */
+  }
+  const args = [
+    bundle,
+    '-p',
+    String(prompt ?? ''),
+    '-m',
+    model || DEFAULT_ARM_MODEL,
+    '--approval-mode',
+    'yolo',
+    '--skip-trust',
+    '--output-format',
+    'json',
+  ]
+  return new Promise((resolve) => {
+    const startedAt = Date.now()
+    let settled = false
+    const done = (value) => {
+      if (settled) return
+      settled = true
+      resolve(value)
+    }
+    let child
+    try {
+      child = spawn(node, args, {
+        cwd,
+        windowsHide: true,
+        env: {
+          ...process.env,
+          GEMINI_CLI_HOME: cliHome,
+          GEMINI_CLI_TRUST_WORKSPACE: 'true',
+          GOOGLE_GEMINI_BASE_URL: baseUrl,
+          GEMINI_API_KEY: 'magpie',
+          PYTHONIOENCODING: 'utf-8',
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    } catch (err) {
+      done({ ok: false, reply: null, error: `could not start ${arm}: ${err?.message ?? err}`, wallMs: 0, timedOut: false })
+      return
+    }
+    let stdout = ''
+    let stderr = ''
+    const timer = setTimeout(() => {
+      try {
+        child.kill()
+      } catch {
+        /* already gone */
+      }
+      done({
+        ok: false,
+        reply: null,
+        error: `the ${arm} run did not settle inside ${Math.round(timeoutMs / 1000)}s`,
+        wallMs: Date.now() - startedAt,
+        timedOut: true,
+      })
+    }, Math.max(1, timeoutMs))
+    child.stdout?.on('data', (chunk) => {
+      stdout += String(chunk)
+    })
+    child.stderr?.on('data', (chunk) => {
+      stderr += String(chunk)
+    })
+    child.on('error', (err) => {
+      clearTimeout(timer)
+      done({ ok: false, reply: null, error: err?.message ?? String(err), wallMs: Date.now() - startedAt, timedOut: false })
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      let reply = null
+      let status = 'failed'
+      let error = null
+      try {
+        const payload = JSON.parse(stdout)
+        reply = typeof payload.response === 'string' ? payload.response : null
+        status = reply != null ? 'completed' : 'failed'
+      } catch {
+        error = `${arm} printed no JSON result (exit ${code}): ${(stderr || stdout).trim().split(/\r?\n/).slice(-2).join(' | ')}`
+      }
+      done({
+        ok: status === 'completed',
+        reply,
+        error,
+        status,
+        wallMs: Date.now() - startedAt,
+        timedOut: false,
+        exitCode: typeof code === 'number' ? code : null,
+        transport: 'cli',
+      })
+    })
+  })
 }
