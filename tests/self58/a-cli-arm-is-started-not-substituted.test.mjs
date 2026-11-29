@@ -1,11 +1,12 @@
-// `gcli` is Google's Gemini CLI, and T3 ships no provider for it. The arm used to
-// be routable on paper and unusable in practice: the plan named it, the delegate
-// found no provider, and the loop's own child ran instead. A harness that the
-// table says is best for `verify` should be one the delegate can actually start,
-// so it gets its own transport -- started directly, pointed at magpie.
+// A CLI arm is started, not substituted.
 //
-// The honest half is the reason: an unset bundle path is a refusal with a name,
-// not a fallback to the nearest thing that happens to be installed.
+// The plan names a harness; if that harness cannot start, the round must say so
+// and the loop's own child must not quietly run in its place. This spec pins the
+// three refusals (unset path, path that is not there, name we do not know) and
+// the argv `codex` actually accepts. It used to be written against `gcli`; the
+// Gemini CLI retired when Antigravity replaced it, so the same contract is
+// pinned on the arm that runs today.
+//
 //   node tests/self58/a-cli-arm-is-started-not-substituted.test.mjs
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -13,55 +14,58 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { ok, done } from '../chaos/fixture.mjs'
-import { armInvocation, cliRoute, cliPaths, runViaCli, CLI_ARMS } from '../../src/dispatch/arms.js'
+import { CLI_ARMS, armInvocation, cliBinary, cliRoute, runViaCli } from '../../src/dispatch/arms.js'
 
-ok('gcli is the arm with a CLI transport, and it is the only one', () => {
-  assert.deepEqual(Object.keys(CLI_ARMS), ['gcli'])
-  assert.equal(CLI_ARMS.gcli.env, 'LOOM_GCLI_BUNDLE')
-})
+// 0. The table names the CLIs this loop starts, and `gcli` is not one of them:
+//    Antigravity replaced Gemini CLI, and an arm nobody installs is a harness
+//    the page would offer and the loop would then refuse.
+assert.equal(CLI_ARMS.gcli, undefined, 'Gemini CLI is retired, not merely uninstalled')
+assert.equal(CLI_ARMS.codex.env, 'LOOM_CODEX_CLI')
+ok('the CLI table holds the harnesses this loop still starts')
 
-// 1. No bundle path: a refusal that says what to set, not a silent substitution.
+// 1. No path anywhere: the refusal names the variable to set, and the transport
+//    says `cli` so a reader does not go looking for a T3 provider.
 {
-  const route = cliRoute('gcli', { env: {} })
+  const route = cliRoute('codex', { env: {}, home: '/nonexistent-home', exists: () => false })
   assert.equal(route.routable, false)
   assert.equal(route.transport, 'cli')
-  assert.match(route.reason, /LOOM_GCLI_BUNDLE/, 'the refusal names the variable to set')
-  const fallback = cliRoute('gcli', { env: {} })
-  assert.equal(fallback.routable, false, 'a missing bundle is not routable')
-  assert.match(fallback.reason, /LOOM_GCLI_BUNDLE/)
-  ok('an unset bundle path is refused by name')
+  assert.match(route.reason, /LOOM_CODEX_CLI/, 'the refusal names the variable to set')
+  const again = cliRoute('codex', { env: {}, home: '/nonexistent-home', exists: () => false })
+  assert.equal(again.routable, false, 'a missing binary is not routable')
+  ok('an unset codex path is refused by name')
 }
 
-// 2. A bundle that is not on disk is a different refusal than one that is unset:
+// 2. A path that points nowhere is a different refusal than one that is unset:
 //    "you forgot" and "I looked and it is not there" send the reader elsewhere.
 {
-  const route = cliRoute('gcli', { env: { LOOM_GCLI_BUNDLE: 'C:/nope/gemini.js' }, exists: () => false })
+  const route = cliRoute('codex', { env: { LOOM_CODEX_CLI: 'C:/nope/codex.exe' }, exists: () => false })
   assert.equal(route.routable, false)
   assert.match(route.reason, /not there/)
-  ok('a bundle path that points nowhere says so')
+  ok('a path that points nowhere says so')
 }
 
-// 3. A bundle that exists routes, and the route carries the paths the runner
-//    needs: node, the CLI home, and the gateway.
+// 3. Env wins over the home-relative candidate, and the route carries what the
+//    runner needs: the binary, the gateway, and a parsed `cli` transport.
 {
-  const route = cliRoute('gcli', { env: { LOOM_GCLI_BUNDLE: 'C:/ok/gemini.js' }, exists: () => true })
+  const file = { env: { LOOM_CODEX_CLI: 'C:/ok/codex.exe' }, home: '/h', exists: () => true }
+  const route = cliRoute('codex', file)
   assert.equal(route.routable, true)
   assert.equal(route.transport, 'cli')
-  assert.equal(route.provider, null, 'a CLI arm has no T3 provider, and must not pretend to')
-  assert.equal(route.paths.baseUrl, 'http://127.0.0.1:3425')
-  assert.match(route.paths.cliHome, /gemini-home$/)
-  const viaRoute = cliRoute('gcli', { env: { LOOM_GCLI_BUNDLE: 'C:/ok/gemini.js' }, exists: () => true })
-  assert.equal(viaRoute.transport, 'cli', 'cliRoute keeps the transport it found')
-  ok('a bundle that exists routes as a CLI arm with its own paths')
+  assert.equal(route.paths.binary, 'C:/ok/codex.exe')
+  assert.equal(route.paths.baseUrl, 'http://127.0.0.1:3425', 'the CLI talks to magpie')
+  const found = cliBinary('codex', { env: {}, home: '/h', exists: (p) => p.endsWith('codex.EXE') })
+  assert.match(found.source, /^home:/, 'the source says it came from the home-relative install location')
+  assert.match(found.source, /Codex/, 'and names the path it found, not just that it found one')
+  ok('a binary that exists routes as a CLI arm with its own paths')
 }
 
-// 4. The runner's argv is the contract the CLI actually accepts: -p prompt,
-//    -m model, yolo approvals, skip trust, JSON out. Getting one wrong is a run
-//    that either hangs on a trust prompt or writes nothing.
+// 4. The runner's argv is the contract codex accepts: an exec, a model, a named
+//    provider pointed at magpie, the sandbox, and the brief last. Getting one of
+//    these wrong is a run that dies saying "provider name must not be empty".
 {
   const dir = mkdtempSync(join(tmpdir(), 'loom-cli-'))
-  const bundle = join(dir, 'gemini.js')
-  writeFileSync(bundle, '// stub\n')
+  const binary = join(dir, 'codex.exe')
+  writeFileSync(binary, '// stub\n')
   const seen = []
   const spawn = (file, args, options) => {
     seen.push({ file, args, options })
@@ -73,43 +77,43 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
       kill: () => {},
     }
     setTimeout(() => {
-      handlers.out?.('{"response":"gcli answered"}\n')
+      handlers.out?.('CLI-OK\n')
       handlers.close?.(0)
     }, 0)
     return child
   }
   const run = await runViaCli({
     cwd: dir,
-    prompt: 'say hello',
-    arm: 'gcli',
-    model: 'group/smart-split',
-    env: { LOOM_GCLI_BUNDLE: bundle },
+    prompt: 'reply with exactly: CLI-OK',
+    arm: 'codex',
+    model: 'auto/deepseek-v4.1-flash',
+    env: { LOOM_CODEX_CLI: binary },
     home: dir,
     spawn,
   })
   assert.equal(run.ok, true)
-  assert.equal(run.reply, 'gcli answered')
+  assert.equal(run.reply.trim(), 'CLI-OK')
   assert.equal(run.transport, 'cli')
   const call = seen[0]
-  assert.equal(call.args[0], bundle)
-  assert.equal(call.args[1], '-p')
-  assert.equal(call.args[2], 'say hello')
-  assert.equal(call.args[3], '-m')
-  assert.equal(call.args[4], 'group/smart-split')
-  assert.ok(call.args.includes('--approval-mode') && call.args.includes('yolo'), 'yolo is required or the write tools stay locked')
-  assert.ok(call.args.includes('--skip-trust'))
-  assert.equal(call.options.env.GOOGLE_GEMINI_BASE_URL, 'http://127.0.0.1:3425', 'the CLI talks to magpie')
-  assert.equal(call.options.env.GEMINI_API_KEY, 'magpie')
+  assert.equal(call.file, binary)
+  assert.equal(call.args[0], 'exec')
+  assert.ok(call.args.includes('model=auto/deepseek-v4.1-flash'))
+  assert.ok(call.args.includes('model_provider=magpie'), 'the provider is selected')
+  assert.ok(call.args.includes('model_providers.magpie.name=magpie'), 'and named -- omitting this is a startup failure')
+  assert.ok(call.args.includes('model_providers.magpie.base_url=http://127.0.0.1:3425/v1'))
+  assert.ok(call.args.includes('--skip-git-repo-check'))
+  assert.equal(call.args.at(-1), 'reply with exactly: CLI-OK', 'the brief is the last argument')
+  assert.equal(call.options.env.MAGPIE_GATEWAY_KEY, 'magpie', 'the key travels in the environment')
   assert.deepEqual(call.options.stdio, ['ignore', 'pipe', 'pipe'], 'inheriting stdin makes it die with EBADF')
-  ok('the CLI runner passes the argv and environment Gemini CLI needs')
+  ok('the codex argv selects and names its provider, points it at the gateway and ends with the brief')
 }
 
-// 5. Output that is not JSON is a failure with the CLI's own words, not an empty
-//    success: a run that printed a trust error must not read as an answer.
+// 5. Output that is not an answer is a failure with the CLI's own words, not an
+//    empty success: a run that printed a config error must not read as a reply.
 {
   const dir = mkdtempSync(join(tmpdir(), 'loom-cli-'))
-  const bundle = join(dir, 'gemini.js')
-  writeFileSync(bundle, '// stub\n')
+  const binary = join(dir, 'codex.exe')
+  writeFileSync(binary, '// stub\n')
   const spawn = () => {
     const handlers = {}
     const child = {
@@ -119,7 +123,8 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
       kill: () => {},
     }
     setTimeout(() => {
-      handlers.err?.('approval required\n')
+      handlers.out?.('')
+      handlers.err?.('Error loading config.toml: provider name must not be empty\n')
       handlers.close?.(1)
     }, 0)
     return child
@@ -127,29 +132,19 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
   const run = await runViaCli({
     cwd: dir,
     prompt: 'x',
-    arm: 'gcli',
-    env: { LOOM_GCLI_BUNDLE: bundle },
+    arm: 'codex',
+    env: { LOOM_CODEX_CLI: binary },
     home: dir,
     spawn,
   })
   assert.equal(run.ok, false)
   assert.match(run.error, /without an answer|no result/)
-  assert.match(run.error, /approval required/)
-  ok('a run with no JSON answer fails with the CLI output attached')
+  assert.match(run.error, /provider name must not be empty/)
+  ok('a run with no answer fails with the CLI output attached')
 }
 
-// 6. `cliPaths` takes the node binary from the environment, so a host that runs
-//    inside Electron still starts the CLI with a real node.
-{
-  const paths = cliPaths({ env: { LOOM_NODE: 'C:/node/node.exe', LOOM_GCLI_HOME: 'C:/h' } })
-  assert.equal(paths.node, 'C:/node/node.exe')
-  assert.equal(paths.cliHome, 'C:/h')
-  ok('node and the CLI home come from the environment')
-}
-
-// 7. Codex's provider has to be *named* in the same `-c` it is pointed at: an
-//    unnamed provider fails at startup with "provider name must not be empty",
-//    and a run that dies there looks exactly like a run that answered nothing.
+// 6. Codex's `armInvocation` is a pure function: the same three lines the runner
+//    uses can be asserted without spawning anything.
 {
   const plan = armInvocation({
     kind: 'codex',
@@ -158,12 +153,11 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
     prompt: 'reply with exactly: CLI-OK',
     key: 'magpie',
   })
-  assert.ok(plan.args.includes('model_providers.magpie.name=magpie'), 'the provider is named')
-  assert.ok(plan.args.includes('model_providers.magpie.base_url=http://127.0.0.1:3425/v1'), 'and pointed at magpie')
-  assert.ok(plan.args.includes('model_provider=magpie'), 'and selected')
-  assert.equal(plan.args.at(-1), 'reply with exactly: CLI-OK', 'the brief is the last argument')
-  assert.equal(plan.env.MAGPIE_GATEWAY_KEY, 'magpie', 'the key travels in the environment')
-  ok('the codex argv names its provider, points it at the gateway and ends with the brief')
+  assert.equal(plan.command, 'C:/bin/codex.exe')
+  assert.equal(plan.env.MAGPIE_GATEWAY_KEY, 'magpie')
+  assert.equal(plan.parse('CLI-OK\n'), 'CLI-OK')
+  assert.equal(plan.parse(' \n '), null, 'whitespace is not an answer')
+  ok('the invocation is pure, and whitespace does not count as a reply')
 }
 
 done()

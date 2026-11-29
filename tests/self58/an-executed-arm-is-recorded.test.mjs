@@ -96,12 +96,12 @@ function routed(config, { route = null, run = null } = {}) {
 //    instead of borrowing another program and calling it routed.
 {
   const { dispatcher, calls } = routed({ ...baseConfig(), ...dispatch() }, {
-    route: () => ({ routable: false, transport: 'cli', reason: 'no gcli CLI on this machine: set LOOM_GCLI_BUNDLE' }),
+    route: () => ({ routable: false, transport: 'cli', reason: 'no agy CLI on this machine: set LOOM_AGY_CLI' }),
   })
-  assert.equal(await dispatcher.delegate({ prompt: 'x', cwd: '/tmp', arm: 'gcli', armExecution: 'execute' }), null)
+  assert.equal(await dispatcher.delegate({ prompt: 'x', cwd: '/tmp', arm: 'agy', armExecution: 'execute' }), null)
   assert.equal(calls.length, 0)
   assert.equal(dispatcher.armNote.routable, false)
-  assert.match(dispatcher.armNote.reason, /gcli/)
+  assert.match(dispatcher.armNote.reason, /agy/)
   ok('a missing binary is a recorded fallback, not a substitution')
 }
 
@@ -148,7 +148,7 @@ function routed(config, { route = null, run = null } = {}) {
     route: (arm) => ({
       routable: false,
       transport: 'cli',
-      reason: arm === 'codx' ? 'codx is not a harness this loop knows (dsh, cc, codex, agy, gcli, grok)' : 'x',
+      reason: arm === 'codx' ? 'codx is not a harness this loop knows (dsh, cc, codex, agy, grok)' : 'x',
     }),
   })
   assert.equal(await dispatcher.delegate({ prompt: 'x', cwd: '/tmp', arm: 'codx', armExecution: 'execute' }), null)

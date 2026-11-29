@@ -11,6 +11,7 @@ import { shellPrivileges } from './dispatch/privilege.js'
 import { panelSource, actionHandler } from './panel/api.js'
 import { panelRoute } from './panel/route.js'
 import { researchRoute } from './panel/research.js'
+import { boardRoute } from './panel/board.js'
 import { loadConfigSchema, mergeConfigValues } from './config-schema.js'
 
 export const name = 'dsh-loom'
@@ -146,12 +147,14 @@ function applyInner(ctx, config) {
         // module's own location, not `process.cwd()`: the host's working
         // directory is whatever session is open, and the shelf lives beside
         // this file.
+        const board = boardRoute({ runtime, config: cfg })
         const research = researchRoute()
         const route = panelRoute(panelSource({ runtime, config: cfg }), {
           write: actionHandler({ runtime, config: cfg }),
         })
         scope.effect(() => webServer.register(route), 'dsh-loom: panel route')
         scope.effect(() => webServer.register(research), 'dsh-loom: research route')
+        scope.effect(() => webServer.register(board), 'dsh-loom: board page')
       } catch (err) {
         log('panel route failed:', err?.message ?? err)
       }

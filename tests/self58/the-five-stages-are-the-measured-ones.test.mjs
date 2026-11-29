@@ -28,7 +28,7 @@ import { ok, done } from '../chaos/fixture.mjs'
   for (const stage of STAGES) {
     const entry = ARMS[stage]
     assert.ok(entry, `${stage} has no arm entry`)
-    assert.match(entry.arm, /^(dsh|cc|codex|gcli|agy)$/, `${stage} must name one of the five harnesses that were run`)
+    assert.match(entry.arm, /^(dsh|cc|codex|agy)$/, `${stage} must name one of the five harnesses that were run`)
     assert.ok(typeof entry.why === 'string' && entry.why.length > 30, `${stage} must say why, in a sentence`)
     assert.match(entry.why, /\d/, `${stage}'s reason must contain the measurement, not an adjective`)
   }
@@ -41,7 +41,7 @@ import { ok, done } from '../chaos/fixture.mjs'
   assert.equal(ARMS.triage.arm, 'dsh', 'triage: fewest tool calls')
   assert.equal(ARMS.spec.arm, 'cc', 'spec: most reads before writing')
   assert.equal(ARMS.implement.arm, 'codex', 'implement: fewest edit attempts')
-  assert.equal(ARMS.verify.arm, 'gcli', 'verify: cheapest single-command run')
+  assert.equal(ARMS.verify.arm, 'codex', 'verify: fastest of the harnesses still shipped; gcli won the bench and was retired')
   assert.equal(ARMS.review.arm, 'cc', 'review: reads before judging')
   assert.match(ARMS.verify.why, /16\.9s|6 tool/, 'verify keeps its measured cost')
   assert.match(ARMS.implement.why, /12|13-24/, 'implement keeps its edit-attempt counts')
@@ -50,7 +50,7 @@ import { ok, done } from '../chaos/fixture.mjs'
 
 // 4. armFor answers for every stage, aliases included, and never invents one.
 {
-  assert.equal(armFor('verify').arm, 'gcli')
+  assert.equal(armFor('verify').arm, 'codex')
   assert.equal(armFor('plan').arm, 'cc', 'the old planning stage resolves to the stage that replaced it')
   assert.equal(armFor('nope').arm, 'codex', 'an unknown stage falls back to implementation, as stageOf does')
   ok('armFor answers for every name a task can carry')

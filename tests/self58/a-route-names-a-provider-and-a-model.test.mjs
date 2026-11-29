@@ -17,7 +17,7 @@ const present = () => true
 const absent = () => false
 
 // 1. The arm table names the programs this loop can start, including its own.
-assert.deepEqual(ARM_NAMES, ['dsh', 'cc', 'codex', 'agy', 'gcli', 'grok'])
+assert.deepEqual(ARM_NAMES, ['dsh', 'cc', 'codex', 'agy', 'grok'])
 ok('the arms are the loop itself plus the CLIs it can start')
 
 // 2. The loop's own arm is not delegated -- and that is not a failure, it is the
@@ -34,9 +34,9 @@ ok('the arms are the loop itself plus the CLIs it can start')
 //    loop does not know refuses differently, so a typo is not read as "not
 //    installed".
 {
-  const nameless = cliRoute('gcli', { env: {}, exists: absent })
+  const nameless = cliRoute('agy', { env: {}, exists: absent })
   assert.equal(nameless.routable, false)
-  assert.match(nameless.reason, /LOOM_GCLI_BUNDLE/)
+  assert.match(nameless.reason, /LOOM_AGY_CLI/)
 
   const typo = cliRoute('codx', { env: {}, exists: present })
   assert.equal(typo.routable, false)

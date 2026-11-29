@@ -14,7 +14,7 @@
  * records the arm that stage's measurement favoured *and the number that carried
  * the decision*, because a routing table without its basis is a preference
  * dressed as a finding. The arm is a declared target, not an execution: nothing
- * in this loop spawns `cc`/`codex`/`gcli` today. It is written onto the
+ * in this loop spawns `cc`/`codex`/`agy`/`grok` today. It is written onto the
  * attempt as `armTarget` so the day a second harness exists, the record already
  * says where this round would have gone and on what evidence.
  *
@@ -50,12 +50,12 @@ export const ARMS = {
     why: 'fewest edit attempts (12 against 13-24), one atomic patch when a model catalog exists',
   },
   verify: {
-    arm: 'gcli',
-    why: 'cheapest single-command run (build class in 16.9s with 6 tool calls)',
+    arm: 'codex',
+    why: 'fastest of the harnesses this loop still starts; Gemini CLI won this stage in the bench (16.9s, 6 tool calls) and Antigravity replaced it, so that number is history and this harness is what will run',
   },
   review: {
     arm: 'cc',
-    why: 'read-most harness again, and review is reading: agy was faster in the bench (170s against 208-259s) but there is no T3 provider that starts it, so a plan naming agy would name a harness nothing can run',
+    why: 'read-most harness again, and review is reading: agy was faster in the bench (170s against 208-259s) but it has no default install here, so a plan naming it would name a harness this machine cannot start',
   },
 }
 

@@ -407,7 +407,7 @@ let payload = {
     difficulty: 'medium',
     difficultyRule: 'a plan with 2-3 roles is medium',
     harnesses: ['dsh', 'codex'],
-    allHarnesses: ['dsh', 'cc', 'codex', 'agy', 'gcli', 'grok'],
+    allHarnesses: ['dsh', 'cc', 'codex', 'agy', 'grok'],
     models: { premium: 'auto/deepseek-v4.1-flash', balanced: 'group/smart-split', free: 'group/free-group' },
     saved: { harnesses: ['dsh', 'codex'], modelPlan: 'balanced' },
     valid: true,

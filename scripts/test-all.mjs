@@ -522,6 +522,9 @@ const standing = [
   'tests/self58/a-stage-plan-picks-a-harness-per-stage.test.mjs',
   'tests/self58/the-dispatch-toggle-is-a-setting.test.mjs',
   'tests/self58/the-composer-has-two-pills.test.mjs',
+  // The board page is the surface the host renders itself: the composer
+  // switches live in a client bundle this host never boots.
+  'tests/self59/the-board-page-is-served-by-the-host.test.mjs',
   // The switches vanished from the composer when the host stopped calling back
   // its slots injection; a host that hands the slots service over directly must
   // mount them too. (No bracket characters here: this list is parsed up to the

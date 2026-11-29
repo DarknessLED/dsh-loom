@@ -1,7 +1,10 @@
 // The other harnesses a plan may hand a role to, and the one way to start them.
 //
 // An "arm" is a coding CLI that can do one stage's work: `codex`, `cc` (Claude
-// Code), `agy` (Antigravity), `gcli` (Gemini CLI) or `grok`. Each is started as
+// Code), `agy` (Antigravity) or `grok`. Gemini CLI (`gcli`) is not one of them:
+// Antigravity replaced it, and the bench that measured `gcli` for `verify` was
+// run before that; the number survives in the table's `why`, the harness does
+// not survive in this file. Each is started as
 // a plain process with one argv and one parser; nothing in between. That is a
 // deliberate demotion of T3 Code, which used to sit in this path and earned it
 // out: a settings file whose schema we wrote wrong (T3 answered "Could not read
@@ -39,12 +42,11 @@ export const CLI_ARMS = {
     candidates: ['AppData/Local/Programs/OpenAI/Codex/bin/codex.EXE'],
   },
   agy: { kind: 'agy', env: 'LOOM_AGY_CLI', why: 'Antigravity, run directly', candidates: [] },
-  gcli: { kind: 'gcli', env: 'LOOM_GCLI_BUNDLE', why: 'Gemini CLI, run directly', candidates: [] },
   grok: { kind: 'grok', env: 'LOOM_GROK_CLI', why: 'Grok CLI, run directly', candidates: ['.local/bin/grok.exe'] },
 }
 
 /** The harnesses a plan may name, in the order a settings page lists them. */
-export const ARM_NAMES = ['dsh', 'cc', 'codex', 'agy', 'gcli', 'grok']
+export const ARM_NAMES = ['dsh', 'cc', 'codex', 'agy', 'grok']
 
 const MAGPIE = 'http://127.0.0.1:3425'
 
@@ -199,19 +201,6 @@ function plainText(stdout) {
 export function armInvocation({ kind, paths, model, prompt, key = 'magpie' }) {
   const text = String(prompt ?? '')
   const chosen = model || DEFAULT_ARM_MODEL
-  if (kind === 'gcli') {
-    return {
-      command: paths.node,
-      args: [paths.bundle, '-p', text, '-m', chosen, '--approval-mode', 'yolo', '--skip-trust', '--output-format', 'json'],
-      env: {
-        GEMINI_CLI_HOME: paths.cliHome,
-        GEMINI_CLI_TRUST_WORKSPACE: 'true',
-        GOOGLE_GEMINI_BASE_URL: paths.baseUrl,
-        GEMINI_API_KEY: key,
-      },
-      parse: wholeJson(['response']),
-    }
-  }
   if (kind === 'cc') {
     return {
       command: paths.binary,
@@ -287,17 +276,6 @@ export async function runViaCli({
   const plan = armInvocation({ kind: route.kind, paths: route.paths, model, prompt, key })
   if (!plan) {
     return { ok: false, reply: null, error: `no argv for ${arm}`, wallMs: 0, timedOut: false }
-  }
-  if (route.kind === 'gcli') {
-    const settings = join(route.paths.cliHome, '.gemini', 'settings.json')
-    try {
-      mkdirSync(dirname(settings), { recursive: true })
-      if (!exists(settings)) {
-        writeFileSync(settings, JSON.stringify({ security: { auth: { selectedType: 'gemini-api-key' } } }), 'utf8')
-      }
-    } catch {
-      /* a home the CLI cannot prepare is reported by the run itself */
-    }
   }
   return new Promise((resolve) => {
     const startedAt = Date.now()
