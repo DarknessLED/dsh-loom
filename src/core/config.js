@@ -161,14 +161,12 @@ export const DEFAULT_CONFIG = {
       // provider). Off stays the default because executing another agent spends
       // another account's quota and the loop cannot meter it.
       armExecution: 'off',
-      // Which transport actually starts the arm when one is executed.
-      //
-      // `cli` spawns the harness binary directly (Codex CLI, Claude Code,
-      // Gemini CLI) with the gateway as its endpoint: one binary, one argv,
-      // no settings file to corrupt and no project registry to register in.
-      // `t3` hands the run to T3 Code, which adds thread storage, a provider
-      // catalog and resume-on-the-UI, and adds three failure modes with them.
-      armTransport: 'cli',
+      // Which harnesses a plan is allowed to name. `dsh` is the loop's own
+      // child; the rest are CLIs started directly against the gateway. T3 Code
+      // is deliberately absent: it sat in this path for a day and contributed
+      // a settings schema we got wrong, a project registry that refuses our
+      // worktrees, and a cmd-quoting bug -- none of which a spawn has.
+      harnesses: ['dsh', 'cc', 'codex', 'agy'],
       // Which model a role asks for, and which group that name resolves through.
       //
       // A role states an *intent* (`premium`, `free`), never a vendor: the group
@@ -186,7 +184,15 @@ export const DEFAULT_CONFIG = {
         // "let each role state its own intent". Named `plan` because it plans the
         // instal's model level, and it outranks every per-role answer.
         plan: null,
-        groups: { premium: 'auto/deepseek-v4.1-flash', free: 'group/free-group' },
+        // The three routing groups magpie shows today. `balanced` is the
+        // gateway's own split (hard work to a strong model, easy work to a
+        // cheap one), which is what an Auto option should default to once more
+        // than one family is subscribed.
+        groups: {
+          premium: 'auto/deepseek-v4.1-flash',
+          balanced: 'group/smart-split',
+          free: 'group/free-group',
+        },
         // The provider catalogs T3 keeps go stale faster than the gateway changes:
         // group/free-group is a real route while codex's cached list still only
         // names the free models it learned earlier. Falling back inside the same
@@ -201,11 +207,16 @@ export const DEFAULT_CONFIG = {
       // for, so a comparison stays meaningful.
       planSource: 'static',
       stages: {
-        triage: { harness: 'triage', preset: null },
-        spec: { harness: 'spec', preset: null },
-        implement: { harness: 'implementation', preset: null },
-        verify: { harness: 'verification', preset: null },
-        review: { harness: 'review', preset: null },
+        // The harness is an arm name, not a label: `dsh` is the loop's own child
+        // and the rest are CLIs it can start. Every one of these is the arm the
+        // bench measured for that role (triage dsh, spec cc, implement codex,
+        // verify codex, review cc); an install that allows only some of them
+        // falls back to `dsh` and says so on the plan.
+        triage: { harness: 'dsh', preset: null },
+        spec: { harness: 'cc', preset: null },
+        implement: { harness: 'codex', preset: null },
+        verify: { harness: 'codex', preset: null },
+        review: { harness: 'cc', preset: null },
       },
     },
     /**

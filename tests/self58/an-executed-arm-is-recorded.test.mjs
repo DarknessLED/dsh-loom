@@ -1,9 +1,9 @@
-// A routed attempt is run by the host that owns the harness, and the round says so.
+// An executed arm is run by the CLI this loop starts, and the round says so.
 //
-// Three facts have to survive the round: which provider/model actually ran, that
+// Three facts have to survive the round: which harness/model actually ran, that
 // the arm was executed rather than merely recorded, and -- when it could not be --
-// the reason. The transport is injected so the spec does not depend on whether this
-// machine's gateway is solvent or its T3 server is up.
+// the reason. The transport is injected so the spec does not depend on whether
+// this machine has codex installed or a gateway that is solvent.
 //   node tests/self58/an-executed-arm-is-recorded.test.mjs
 import assert from 'node:assert/strict'
 import { rmSync } from 'node:fs'
@@ -13,11 +13,6 @@ import { Dispatcher } from '../../src/dispatch/session.js'
 import { runRound } from '../../src/runtime/round.js'
 import { ok, done } from '../chaos/fixture.mjs'
 
-const PROVIDERS = {
-  codex: { id: 'codex', status: 'ready', enabled: true, models: ['group/smart-split', 'auto/deepseek-v4.1-flash'] },
-  claudeAgent: { id: 'claudeAgent', status: 'ready', enabled: true, models: ['claude-haiku-5-5'] },
-}
-// No provider for gcli on this machine -- the fallback case, on purpose.
 const dispatch = (extra = {}) => ({
   session: {
     dispatch: {
@@ -30,29 +25,30 @@ const dispatch = (extra = {}) => ({
   },
 })
 
-// These blocks are about the T3 transport, so they say so: the default is now
-// the plain CLI, and a spec that forgot the preference would silently spawn a
-// real coding agent on a machine that has one installed.
-function routed(config, { armRun, providers = () => PROVIDERS, cliRouteFor = null, cliRun = null } = {}) {
+/**
+ * A dispatcher whose arm transport is the spec's own function.
+ *
+ * `route` decides whether an arm is startable; `run` is what the CLI would have
+ * done. Nothing here touches a real binary, so the assertions are about the
+ * round's bookkeeping rather than about this machine's installs.
+ */
+function routed(config, { route = null, run = null } = {}) {
   const calls = []
-  const t3 = armRun ?? (async (args) => {
-    calls.push(args)
-    return { ok: true, reply: REPORT, wallMs: 42, threadId: 'mcp:t1', runId: 'run:1', status: 'completed' }
-  })
   const dispatcher = new Dispatcher({
     ctx: {},
-    config: { ...config, session: { ...config.session, dispatch: { ...config.session?.dispatch, armTransport: 't3' } } },
+    config,
     log: () => {},
-    providers,
-    armRun: t3,
-    cliRouteFor: cliRouteFor ?? (() => ({ routable: false, transport: 'cli', reason: 'not under test' })),
-    cliRun,
+    cliRouteFor: (arm) => route?.(arm) ?? { routable: true, transport: 'cli', binary: `C:/fake/${arm}.exe` },
+    cliRun: async (args) => {
+      calls.push(args)
+      return run?.(args) ?? { ok: true, reply: REPORT, wallMs: 42, status: 'completed', transport: 'cli' }
+    },
   })
   return { dispatcher, calls }
 }
 
-// 1. The delegated run comes back with the harness's answer, and the record says
-//    which provider and model produced it.
+// 1. The delegated run comes back with the CLI's answer, and the record says which
+//    harness and model produced it.
 {
   const config = { ...baseConfig(), ...dispatch() }
   const { dispatcher, calls } = routed(config)
@@ -68,7 +64,7 @@ function routed(config, { armRun, providers = () => PROVIDERS, cliRouteFor = nul
   rmSync(dir, { recursive: true, force: true })
 
   assert.equal(calls.length, 1, 'the transport was asked once')
-  assert.equal(calls[0].provider, 'codex', 'the implementing stage routes to the codex provider')
+  assert.equal(calls[0].arm, 'codex', 'the implementing stage routes to the codex arm')
   assert.equal(calls[0].model, 'auto/deepseek-v4.1-flash', 'on the routing group the plan named')
   assert.ok(calls[0].prompt.length > 100, 'the brief travels whole')
 
@@ -77,11 +73,11 @@ function routed(config, { armRun, providers = () => PROVIDERS, cliRouteFor = nul
   assert.equal(attempt.armTarget, 'codex')
   assert.equal(attempt.modelTarget, 'auto/deepseek-v4.1-flash')
   assert.deepEqual(
-    { arm: attempt.armRan.arm, provider: attempt.armRan.provider, model: attempt.armRan.model },
-    { arm: 'codex', provider: 'codex', model: 'auto/deepseek-v4.1-flash' },
+    { arm: attempt.armRan.arm, transport: attempt.armRan.transport, model: attempt.armRan.model },
+    { arm: 'codex', transport: 'cli', model: 'auto/deepseek-v4.1-flash' },
   )
   assert.equal(attempt.armRan.billing, 'unmetered', 'another program\u2019s tokens are unknown, not zero')
-  ok('a routed attempt runs on the named provider/model and the round records all three')
+  ok('a routed attempt runs on the named harness/model and the round records all three')
 }
 
 // 2. With execution off the arm is recorded and the reason says it was not run.
@@ -93,25 +89,27 @@ function routed(config, { armRun, providers = () => PROVIDERS, cliRouteFor = nul
   assert.equal(dispatcher.armNote.arm, 'codex')
   assert.equal(dispatcher.armNote.executed, false)
   assert.match(dispatcher.armNote.reason, /execution is off/)
-  ok('off means recorded, not run — and the note says which')
+  ok('off means recorded, not run \u2014 and the note says which')
 }
 
-// 3. A harness with no provider falls back with the harness's name in the reason,
-//    instead of borrowing another provider and calling it routed.
+// 3. A harness with no binary falls back with the arm's name in the reason,
+//    instead of borrowing another program and calling it routed.
 {
-  const { dispatcher } = routed({ ...baseConfig(), ...dispatch() })
+  const { dispatcher, calls } = routed({ ...baseConfig(), ...dispatch() }, {
+    route: () => ({ routable: false, transport: 'cli', reason: 'no gcli CLI on this machine: set LOOM_GCLI_BUNDLE' }),
+  })
   assert.equal(await dispatcher.delegate({ prompt: 'x', cwd: '/tmp', arm: 'gcli', armExecution: 'execute' }), null)
+  assert.equal(calls.length, 0)
   assert.equal(dispatcher.armNote.routable, false)
   assert.match(dispatcher.armNote.reason, /gcli/)
-  ok('a missing provider is a recorded fallback, not a substitution')
+  ok('a missing binary is a recorded fallback, not a substitution')
 }
 
 // 4. A run that failed on the far side is still a result: the attempt carries the
 //    failure, and the round is not told it succeeded.
 {
-  const config = { ...baseConfig(), ...dispatch() }
-  const { dispatcher } = routed(config, {
-    armRun: async () => ({ ok: false, reply: null, error: 'API Error: 402 insufficient_balance', wallMs: 7, status: 'failed' }),
+  const { dispatcher } = routed({ ...baseConfig(), ...dispatch() }, {
+    run: () => ({ ok: false, reply: null, error: 'API Error: 402 insufficient_balance', wallMs: 7, status: 'failed' }),
   })
   const res = await dispatcher.run('the brief', { cwd: '/tmp', arm: 'codex', armExecution: 'execute', model: 'auto/x' })
   assert.equal(res.stopReason, 'error')
@@ -143,35 +141,19 @@ function routed(config, { armRun, providers = () => PROVIDERS, cliRouteFor = nul
   ok('a round with the switch off writes none of the routing fields')
 }
 
-// 6. The default transport is the CLI: no T3, no provider catalog, and the
-//    record says which one ran so a reader can tell them apart.
+// 6. A misspelled harness is refused by name, so the record distinguishes "not
+//    installed" from "not a thing".
 {
-  const config = { ...baseConfig(), ...dispatch() }
-  const cliCalls = []
-  const t3Calls = []
-  const dispatcher = new Dispatcher({
-    ctx: {},
-    config,
-    log: () => {},
-    providers: () => PROVIDERS,
-    armRun: async (args) => {
-      t3Calls.push(args)
-      return { ok: true, reply: REPORT, wallMs: 1, status: 'completed' }
-    },
-    cliRouteFor: (arm) => ({ routable: true, transport: 'cli', kind: arm, provider: null, models: [], paths: { binary: `C:/fake/${arm}.exe` } }),
-    cliRun: async (args) => {
-      cliCalls.push(args)
-      return { ok: true, reply: REPORT, wallMs: 9, status: 'completed', transport: 'cli' }
-    },
+  const { dispatcher } = routed({ ...baseConfig(), ...dispatch() }, {
+    route: (arm) => ({
+      routable: false,
+      transport: 'cli',
+      reason: arm === 'codx' ? 'codx is not a harness this loop knows (dsh, cc, codex, agy, gcli, grok)' : 'x',
+    }),
   })
-  const res = await dispatcher.run('the brief', { cwd: '/tmp', arm: 'codex', armExecution: 'execute', model: 'auto/deepseek-v4.1-flash' })
-  assert.equal(cliCalls.length, 1, 'the CLI was asked once')
-  assert.equal(t3Calls.length, 0, 'T3 was not asked at all')
-  assert.equal(cliCalls[0].arm, 'codex')
-  assert.equal(cliCalls[0].model, 'auto/deepseek-v4.1-flash')
-  assert.equal(res.armRan.transport, 'cli')
-  assert.equal(dispatcher.armNote.transport, 'cli')
-  ok('by default an arm is a plain CLI; T3 only when the install asks for it')
+  assert.equal(await dispatcher.delegate({ prompt: 'x', cwd: '/tmp', arm: 'codx', armExecution: 'execute' }), null)
+  assert.match(dispatcher.armNote.reason, /not a harness this loop knows/)
+  ok('a typo is refused as a typo rather than reported as a missing binary')
 }
 
 done()

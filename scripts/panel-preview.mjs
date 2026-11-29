@@ -398,6 +398,26 @@ let payload = {
   ],
   live: [{ attemptId: 'r8a1', campaign: 'loom-self15', idleMs: 31_000 }],
   rsi: { enabled: true, at: now - 60_000, by: 'human' },
+  // The Auto board is a fixture too: one role fell back (spec wanted cc, this
+  // install only allows dsh and codex), one group is free, and the harness
+  // that is not installed is still shown with its reason rather than hidden —
+  // that difference is the whole point of drawing the board at all.
+  auto: {
+    enabled: true,
+    difficulty: 'medium',
+    difficultyRule: 'a plan with 2-3 roles is medium',
+    harnesses: ['dsh', 'codex'],
+    allHarnesses: ['dsh', 'cc', 'codex', 'agy', 'gcli', 'grok'],
+    models: { premium: 'auto/deepseek-v4.1-flash', balanced: 'group/smart-split', free: 'group/free-group' },
+    saved: { harnesses: ['dsh', 'codex'], modelPlan: 'balanced' },
+    valid: true,
+    roles: [
+      { role: 'triage', harness: 'dsh', harnessWanted: 'dsh', harnessNote: null, measuredArm: 'dsh', model: 'group/free-group', group: 'free', why: 'reading and sorting' },
+      { role: 'implement', harness: 'codex', harnessWanted: 'codex', harnessNote: null, measuredArm: 'codex', model: 'group/smart-split', group: 'balanced', why: 'twelve edit attempts against 13-24' },
+      { role: 'verify', harness: 'codex', harnessWanted: 'codex', harnessNote: null, measuredArm: 'gcli', model: 'group/free-group', group: 'free', why: 'the table says gcli; this install has no gcli provider' },
+      { role: 'review', harness: 'dsh', harnessWanted: 'cc', harnessNote: 'cc is not in the allowed harnesses for this install, so dsh runs it', measuredArm: 'cc', model: 'auto/deepseek-v4.1-flash', group: 'premium', why: 'a reader that never saw the implementer reasoning' },
+    ],
+  },
   ownership: { owner: 8123, mine: true },
   lean: { available: true },
   now,

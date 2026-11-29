@@ -1,0 +1,178 @@
+// The Auto panel's two preferences, kept out of `settings.json` on purpose.
+//
+// `settings.json` holds booleans, and its writer refuses anything else so a
+// hand-edited `plan: "false"` is named rather than coerced. The Auto panel needs
+// a list (which harnesses a plan may name) and a word (which routing group to
+// test). Putting them in the same file would mean teaching that writer two
+// shapes and losing the refusal that has already caught one bad edit, so they
+// live beside it instead: same directory, same atomic write, same audit line,
+// one file per idea.
+//
+// A missing file is "never set", not "empty": the caller keeps the config
+// defaults and the page shows them. An unreadable file answers `null` with the
+// reason, because a broken preference file must not silently become "no
+// harnesses allowed".
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { ARM_NAMES } from './arms.js'
+import { appendJsonl, writeJsonAtomic } from '../core/atomic.js'
+import { ensureDir } from '../core/paths.js'
+
+export const AUTO_FILE = 'auto.json'
+export const AUTO_LOG = 'auto.jsonl'
+
+/** The whole-install model plans a page may choose. `null` means "each role's intent". */
+export const MODEL_PLANS = ['premium', 'balanced', 'free', null]
+
+export function autoPath(home) {
+  return join(home, AUTO_FILE)
+}
+
+export function autoLogPath(home) {
+  return join(home, AUTO_LOG)
+}
+
+function cleanHarnesses(value) {
+  if (!Array.isArray(value)) return null
+  const named = value.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim())
+  const known = named.filter((item) => ARM_NAMES.includes(item))
+  // An empty list would forbid every harness including the loop's own child, so
+  // it is answered as "say nothing" rather than as a decision.
+  if (!known.length) return null
+  return known.includes('dsh') ? [...new Set(known)] : ['dsh', ...new Set(known)]
+}
+
+/**
+ * @returns {{harnesses: string[]|null, modelPlan: string|null, at: number|null,
+ *   by: string, reason: string|null, valid: boolean}}
+ */
+export function readAutoSettings(home) {
+  const blank = { harnesses: null, modelPlan: null, at: null, by: 'config', reason: 'default', valid: true }
+  try {
+    const file = autoPath(home)
+    if (!existsSync(file)) return blank
+    const raw = JSON.parse(readFileSync(file, 'utf8'))
+    if (!raw || typeof raw !== 'object') return { ...blank, reason: 'unreadable', valid: false }
+    const harnesses = cleanHarnesses(raw.harnesses)
+    const plan = raw.modelPlan === null || raw.modelPlan === undefined ? null : raw.modelPlan
+    const modelPlan = MODEL_PLANS.includes(plan) ? plan : null
+    return {
+      harnesses,
+      modelPlan,
+      at: Number.isFinite(raw.at) ? raw.at : null,
+      by: typeof raw.by === 'string' ? raw.by : 'human',
+      reason: typeof raw.reason === 'string' ? raw.reason : null,
+      valid: raw.modelPlan === undefined || MODEL_PLANS.includes(raw.modelPlan),
+    }
+  } catch {
+    return { ...blank, reason: 'unreadable', valid: false }
+  }
+}
+
+/**
+ * Merge a patch into the file, write it atomically, append one audit line.
+ *
+ * `harnesses` is validated against the arms this loop can actually start, and
+ * `modelPlan` against the groups the gateway shows. Refusing an unknown name is
+ * the point: a page that saves `codx` and then routes nothing is worse than a
+ * page that says it does not know that harness.
+ */
+// One chip in the settings page. Kept here rather than in the route because
+// the two mistakes it can make are both silent: switching on a harness nobody
+// installed, and dropping `dsh` (then nothing can run the plan).
+export function toggleHarness(current, arm, on) {
+  const list = Array.isArray(current) ? current : []
+  const name = String(arm || '')
+  if (!name) throw new Error('arm is required')
+  const next = on ? [...new Set([...list, name])] : list.filter((item) => item !== name)
+  // cleanHarnesses answers null for 'nothing usable', which here means the
+  // same thing as an empty list: the rule below still has to add dsh back.
+  const kept = cleanHarnesses(next) ?? []
+  // `dsh` is the one harness the loop can always start; a list without it is a
+  // plan with nothing to run. The page draws that chip as disabled, and this is
+  // the same rule on the receiving side.
+  return kept.includes('dsh') ? kept : ['dsh', ...kept]
+}
+
+export function writeAutoSettings(home, patch, { by = 'human', reason = null, now = Date.now() } = {}) {
+  const incoming = patch && typeof patch === 'object' ? patch : {}
+  for (const key of Object.keys(incoming)) {
+    if (!['harnesses', 'modelPlan'].includes(key)) {
+      throw new Error(`unknown auto setting: ${key} (known: harnesses, modelPlan)`)
+    }
+  }
+  if ('harnesses' in incoming) {
+    if (!Array.isArray(incoming.harnesses)) throw new Error('auto setting "harnesses" must be an array')
+    const unknown = incoming.harnesses.filter((item) => typeof item !== 'string' || !ARM_NAMES.includes(item))
+    if (unknown.length) throw new Error(`unknown harness(es): ${unknown.join(', ')} (known: ${ARM_NAMES.join(', ')})`)
+  }
+  if ('modelPlan' in incoming && !MODEL_PLANS.includes(incoming.modelPlan)) {
+    throw new Error(`modelPlan must be one of premium, balanced, free or null, got ${String(incoming.modelPlan)}`)
+  }
+  const prior = readAutoSettings(home)
+  const next = {
+    harnesses: prior.harnesses ?? ['dsh'],
+    modelPlan: prior.modelPlan ?? null,
+    at: now,
+    by,
+    reason: reason ?? null,
+  }
+  if ('harnesses' in incoming) next.harnesses = cleanHarnesses(incoming.harnesses) ?? next.harnesses
+  if ('modelPlan' in incoming) next.modelPlan = incoming.modelPlan
+  ensureDir(home)
+  writeJsonAtomic(autoPath(home), next)
+  appendJsonl(autoLogPath(home), {
+    at: now,
+    by,
+    reason: reason ?? null,
+    patch: Object.fromEntries(Object.keys(incoming).map((key) => [key, incoming[key] ?? null])),
+    state: { harnesses: next.harnesses, modelPlan: next.modelPlan },
+  })
+  return next
+}
+
+/**
+ * The config a plan should be built from, with the Auto page's preferences applied.
+ *
+ * Pure: the runtime calls it per round and a test calls it without a runtime. A
+ * campaign's own `armExecution`/`modelPlan` still outranks this — that precedence
+ * lives in the policy, not here.
+ */
+export function applyAutoSettings(config, auto) {
+  if (!auto) return config
+  const dispatch = config?.session?.dispatch
+  if (!dispatch) return config
+  const harnesses = auto.harnesses ?? dispatch.harnesses
+  const plan = auto.modelPlan ?? dispatch.models?.plan ?? null
+  // Compare by value, not by array identity: the file always hands back a fresh
+  // array, so an identity check would report a change on every round.
+  const current = Array.isArray(dispatch.harnesses) ? dispatch.harnesses : null
+  const same =
+    Array.isArray(harnesses) &&
+    current !== null &&
+    harnesses.length === current.length &&
+    harnesses.every((item, index) => item === current[index])
+  if (same && plan === (dispatch.models?.plan ?? null)) return config
+  return {
+    ...config,
+    session: {
+      ...config.session,
+      dispatch: {
+        ...dispatch,
+        harnesses,
+        models: { ...dispatch.models, plan },
+      },
+    },
+  }
+}
+
+/** Read the Auto preferences and fold them into a config, in one call. */
+export function autoConfig(home, config, { read = readAutoSettings } = {}) {
+  let auto = null
+  try {
+    auto = read(home)
+  } catch {
+    auto = null
+  }
+  return { config: applyAutoSettings(config, auto), auto: auto ?? readAutoSettings(home) }
+}

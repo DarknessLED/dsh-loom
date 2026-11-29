@@ -542,13 +542,11 @@ const standing = [
   // transport that actually starts it. Every round writes the answer onto the
   // attempt, so a routed attempt and a recorded one cannot be confused.
   'tests/self58/a-route-names-a-provider-and-a-model.test.mjs',
-  'tests/self58/the-t3-transport-is-a-command.test.mjs',
   'tests/self58/an-executed-arm-is-recorded.test.mjs',
   'tests/self58/the-five-stages-are-the-measured-ones.test.mjs',
   'tests/self58/a-planned-stage-reaches-the-child.test.mjs',
   'tests/self58/a-campaign-may-decide-whether-the-arm-runs.test.mjs',
-  // A thread cannot start in a directory T3 has never been told about.
-  'tests/self58/a-thread-needs-a-known-project.test.mjs',
+  'tests/self58/a-settings-page-can-choose-harnesses.test.mjs',
   'tests/self/lessons-preview.test.mjs',
   'tests/self/quiet-hours.test.mjs',
   'tests/self/report-lessons.test.mjs',

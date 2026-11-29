@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { svc } from '../core/services.js'
 import { modelChainFor } from './models.js'
-import { cliRoute, pickAdvertisedModel, readProviders, routeFor, runViaCli, runViaT3 } from './arms.js'
+import { DEFAULT_ARM_MODEL, cliRoute, runViaCli } from './arms.js'
 
 function textOf(output) {
   if (!Array.isArray(output)) return ''
@@ -163,22 +163,19 @@ export async function resolveSelection(ctx) {
  */
 export class Dispatcher {
   /**
-   * `armRun` (T3) and `cliRun` (a plain CLI) are injected in specs so a routing
-   * decision can be asserted without starting a coding agent; `cliRoute` is
-   * injected for the same reason, because probing for `codex.EXE` on the test
-   * machine would make the assertion depend on what is installed.
+   * `cliRun` and `cliRouteFor` are injected in specs so a routing decision can
+   * be asserted without starting a coding agent, and without making the
+   * assertion depend on which CLIs this machine happens to have installed.
    */
-  constructor({ ctx, config, log = () => {}, armRun = null, providers = null, cliRun = null, cliRouteFor = null }) {
+  constructor({ ctx, config, log = () => {}, cliRun = null, cliRouteFor = null }) {
     this.ctx = ctx
     this.config = config
     this.log = log
     // Injectable for the same reason the spawner is: a test that proves a routed
     // attempt is recorded must not depend on whether this machine's gateway is
     // solvent today.
-    this.armRun = armRun ?? runViaT3
     this.cliRun = cliRun ?? runViaCli
     this.cliRouteFor = cliRouteFor ?? cliRoute
-    this.providers = providers ?? readProviders
     this.parentSessionId = null
     this.owned = null
     this.cancels = new Map()
@@ -273,40 +270,27 @@ export class Dispatcher {
       this.armNote = { arm, routable: false, executed: false, reason: 'execution is off: the arm is recorded, not run' }
       return null
     }
-    const providers = this.providers()
-    const route = routeFor(arm, { providers })
-    if (!route.routable) {
-      this.armNote = { arm, routable: false, executed: false, reason: route.reason }
-      this.log(`${label}: ${arm} not routable (${route.reason}); the loop's own child runs it`)
+    // One transport, one seam: a plain CLI. There used to be a second one (T3
+    // Code) and it is gone -- see the note at the top of arms.js for the three
+    // failure modes that earned it. A CLI takes the model it is told; the plan
+    // chose a routing group, so there is no catalog to pick from here.
+    const route = this.cliRouteFor(arm, { env: process.env, home: homedir() })
+    if (!route?.routable) {
+      const reason = route?.reason ?? `no CLI transport for ${arm}`
+      this.armNote = { arm, routable: false, executed: false, reason }
+      this.log(`${label}: ${arm} not routable (${reason}); the loop's own child runs it`)
       return null
     }
-    // Two transports, one seam, and the default is the one with fewer moving
-    // parts: a plain CLI, which needs only a binary and the gateway. T3 is
-    // opt-in (`armTransport: 't3'`), because it adds a settings file, a project
-    // registry and a provider catalog -- three things that have each broken a
-    // run -- while adding nothing a `spawn` does not already do.
-    const pref = this.config?.session?.dispatch?.armTransport === 't3' ? 't3' : 'cli'
-    const cli = pref === 'cli' ? this.cliRouteFor(arm, { env: process.env, home: homedir() }) : null
-    const useCli = Boolean(cli?.routable)
-    const transport = useCli ? 'cli' : 't3'
-    const picked = pickAdvertisedModel(route.models, model, { fallbacks: modelFallbacks })
-    this.log(
-      transport === 'cli'
-        ? `${label}: ${arm} -> CLI on ${picked.model}${picked.adjusted ? ` (${picked.reason})` : ''}`
-        : `${label}: ${arm} -> T3 ${route.provider} on ${picked.model}${picked.adjusted ? ` (${picked.reason})` : ''}`,
-    )
-    const run = useCli
-      ? await this.cliRun({ cwd, prompt, arm, model: picked.model, timeoutMs })
-      : await this.armRun({ cwd, prompt, provider: route.provider, model: picked.model, timeoutMs })
+    const chosen = model || DEFAULT_ARM_MODEL
+    this.log(`${label}: ${arm} -> CLI on ${chosen}`)
+    const run = await this.cliRun({ cwd, prompt, arm, model: chosen, timeoutMs })
     this.armNote = {
       arm,
       routable: true,
       executed: true,
-      transport,
-      provider: route.provider,
-      model: picked.model,
-      adjusted: picked.adjusted,
-      reason: picked.reason,
+      transport: 'cli',
+      model: chosen,
+      reason: route.reason,
       wallMs: run.wallMs,
     }
     const ok = run.ok === true
@@ -316,22 +300,19 @@ export class Dispatcher {
       structured: null,
       stopReason: ok ? 'completed' : run.timedOut ? 'aborted' : 'error',
       timedOut: run.timedOut === true,
-      error: ok ? null : run.error ?? `the ${route.provider} run did not complete`,
+      error: ok ? null : run.error ?? `the ${arm} run did not complete`,
       failureKind: ok ? 'ok' : run.timedOut ? 'timeout' : 'died',
-      model: `${transport === 'cli' ? arm : route.provider}/${picked.model}`,
-      modelsTried: [`${transport === 'cli' ? arm : route.provider}/${picked.model}`],
+      model: `${arm}/${chosen}`,
+      modelsTried: [`${arm}/${chosen}`],
       modelSwitch: null,
       // The host does not meter another program's tokens for us, so billing is
       // unknown rather than zero: a zero here would claim the attempt was free.
       armRan: {
         arm,
-        transport,
-        provider: route.provider,
-        model: picked.model,
-        adjusted: picked.adjusted,
+        transport: 'cli',
+        model: chosen,
         wallMs: run.wallMs,
-        threadId: run.threadId ?? null,
-        status: run.status ?? null,
+        status: ok ? 'completed' : run.timedOut ? 'timed-out' : 'failed',
         billing: 'unmetered',
       },
     }

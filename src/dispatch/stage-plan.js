@@ -134,12 +134,40 @@ export function stageOf(task) {
   return canonicalStage(task?.stage) ?? 'implement'
 }
 
-/** The harness a stage gets: the configured one, or the stage's own name. */
+/** The harnesses a plan may name. `dsh` is always legal: it is the loop's own child. */
+export const DEFAULT_HARNESSES = ['dsh', 'cc', 'codex', 'agy']
+
+/** The harnesses this install allows, from config. Always contains `dsh`. */
+export function allowedHarnesses(config) {
+  const raw = config?.session?.dispatch?.harnesses
+  const named = Array.isArray(raw) ? raw.filter((h) => typeof h === 'string' && h.trim()).map((h) => h.trim()) : []
+  const list = named.length ? named : DEFAULT_HARNESSES
+  return list.includes('dsh') ? list : ['dsh', ...list]
+}
+
+/**
+ * The harness a stage gets: the configured one, or the stage's own name.
+ *
+ * A name outside `allowedHarnesses` is not honoured: the stage falls back to the
+ * loop's own child and `harnessNote` says which name was refused. Silently
+ * running `codex` because a stale config mentioned it is exactly the kind of
+ * substitution a plan is supposed to make visible.
+ */
 export function harnessFor(stage, config) {
   const canonical = canonicalStage(stage)
   const entry = stagesOf(config)[canonical ?? stage]
   const named = typeof entry?.harness === 'string' ? entry.harness.trim() : ''
-  return named || canonical || 'implement'
+  // Silence means the measured arm, not the loop's own child: an install that
+  // says nothing about a role has not said "keep it in house", it has said
+  // nothing, and the table has an answer for that role.
+  const wanted = named || armFor(canonical ?? stage).arm
+  const allowed = allowedHarnesses(config)
+  if (allowed.includes(wanted)) return { harness: wanted, wanted, note: null }
+  return {
+    harness: 'dsh',
+    wanted,
+    note: `${wanted} is not one of the harnesses this install allows (${allowed.join(', ')}); the loop's own child runs this stage`,
+  }
 }
 
 /** The arm the bench measured for a stage, and why. Never null: every stage has one. */
@@ -166,7 +194,11 @@ export function presetFor(plan, stage) {
  * that will be gone when the plan changes — which is exactly what has to be
  * possible once `gpt-6.2-sol` or `claude-opus-5-5` show up.
  */
-export const MODEL_GROUPS = { premium: 'auto/deepseek-v4.1-flash', free: 'group/free-group' }
+export const MODEL_GROUPS = {
+  premium: 'auto/deepseek-v4.1-flash',
+  balanced: 'group/smart-split',
+  free: 'group/free-group',
+}
 
 /** Which group a role asks for by default; measured work wants the stronger one. */
 export const ROLE_MODEL_GROUPS = {
@@ -290,16 +322,27 @@ export function dispatchPlan({ task, config, role = null, planRoles = null } = {
   const wanted = declared.length ? [...new Set(declared)] : STAGES
   const stages = wanted.map((name) => {
     const entry = stagesOf(config)[name] ?? {}
-    const harness = harnessFor(name, config)
+    const picked = harnessFor(name, config)
     const preset = typeof entry.preset === 'string' && entry.preset.trim() ? entry.preset.trim() : null
+    const measured = armFor(name)
     return {
       stage: name,
-      harness,
+      // What will run this stage. `arm` is the same value under the older name
+      // the attempt record already uses, so a reader does not have to know that
+      // the plan learned a second word for it.
+      harness: picked.harness,
+      harnessWanted: picked.wanted,
+      harnessNote: picked.note,
+      arm: picked.harness,
       preset,
       model: modelFor(name, config),
       modelGroup: modelGroupFor(name, config),
       modelFallbacks: fallbacksFor(name, config),
-      ...armFor(name),
+      // The bench's answer stays visible: the plan may run a different harness
+      // because the install allows only some, and then the difference between
+      // "measured best" and "what ran" is the thing worth reading.
+      measuredArm: measured.arm,
+      why: picked.note ?? measured.why,
     }
   })
   const current = stages.find((s) => s.stage === stage) ?? stages[stages.length - 1]
@@ -308,15 +351,78 @@ export function dispatchPlan({ task, config, role = null, planRoles = null } = {
     stage,
     stageFrom: chosen.from,
     harness: current.harness,
+    harnessWanted: current.harnessWanted,
+    harnessNote: current.harnessNote,
     preset: current.preset,
     model: current.model,
     modelGroup: current.modelGroup,
     modelFallbacks: current.modelFallbacks,
     armTarget: current.arm,
     armWhy: current.why,
+    measuredArm: current.measuredArm,
     roles: wanted,
+    difficulty: difficultyOf(task, wanted.length),
     execute: config?.session?.dispatch?.armExecution === 'execute',
     why: `${task?.id ?? 'this task'} is in the ${stage} stage (${chosen.from}); ${wanted.length} role(s) planned from ${source}`,
     stages,
   }
+}
+
+/**
+ * How hard this change looks, for a reader deciding whether to spend on it.
+ *
+ * A declaration wins; otherwise the size of the role list is the proxy, because
+ * that is what the plan itself knows. It is a label on a page, not a threshold:
+ * nothing in the loop branches on it yet.
+ */
+export function difficultyOf(task, roleCount = STAGES.length) {
+  const declared = typeof task?.difficulty === 'string' ? task.difficulty.trim().toLowerCase() : ''
+  if (declared === 'easy' || declared === 'medium' || declared === 'hard') return declared
+  if (roleCount >= 4) return 'hard'
+  if (roleCount >= 2) return 'medium'
+  return 'easy'
+}
+
+/**
+ * The whole routing table, for a settings page to print.
+ *
+ * One row per role: what would run it, what it would ask for, and what the bench
+ * measured for that role. Rows are computed from config, so the page shows the
+ * install's actual answer rather than a copy of the defaults.
+ */
+export function routingTable(config) {
+  const allowed = allowedHarnesses(config)
+  return {
+    enabled: config?.session?.dispatch?.enabled === true,
+    harnesses: allowed,
+    models: groupsOf(config),
+    difficultyRule: 'a declared difficulty wins; otherwise 4+ roles is hard, 2-3 medium, 1 easy',
+    roles: STAGES.map((stage) => {
+      const picked = harnessFor(stage, config)
+      const measured = armFor(stage)
+      const choice = modelChoiceFor(stage, config)
+      const resolved = resolveModel(choice, config)
+      return {
+        role: stage,
+        harness: picked.harness,
+        harnessWanted: picked.wanted,
+        harnessNote: picked.note,
+        model: resolved.model,
+        group: resolved.group,
+        measuredArm: measured.arm,
+        why: picked.note ?? measured.why,
+      }
+    }),
+  }
+}
+
+/** The routing groups this install can use, as `{name: slug}`. */
+export function groupsOf(config) {
+  const raw = config?.session?.dispatch?.models?.groups
+  const table = raw && typeof raw === 'object' ? raw : MODEL_GROUPS
+  return Object.fromEntries(
+    Object.keys(table)
+      .filter((key) => typeof table[key] === 'string' && table[key].trim())
+      .map((key) => [key, table[key].trim()]),
+  )
 }

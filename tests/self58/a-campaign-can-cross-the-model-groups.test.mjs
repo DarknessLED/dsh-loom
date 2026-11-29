@@ -87,10 +87,9 @@ ok('the free group is the one the gateway publishes', () => {
   const calls = []
   const dispatcher = new Dispatcher({
     ctx: {},
-    config: { ...config, session: { ...config.session, dispatch: { ...config.session.dispatch, armTransport: 't3' } } },
-    providers: () => PROVIDERS,
-    cliRouteFor: () => ({ routable: false, transport: 'cli', reason: 'not under test' }),
-    armRun: async ({ model }) => {
+    config,
+    cliRouteFor: () => ({ routable: true, transport: 'cli', binary: 'codex' }),
+    cliRun: async ({ model }) => {
       calls.push({ model })
       return { ok: true, reply: 'done', wallMs: 5 }
     },

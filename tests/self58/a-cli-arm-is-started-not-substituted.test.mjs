@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { ok, done } from '../chaos/fixture.mjs'
-import { armInvocation, cliRoute, cliPaths, routeFor, runViaCli, CLI_ARMS } from '../../src/dispatch/arms.js'
+import { armInvocation, cliRoute, cliPaths, runViaCli, CLI_ARMS } from '../../src/dispatch/arms.js'
 
 ok('gcli is the arm with a CLI transport, and it is the only one', () => {
   assert.deepEqual(Object.keys(CLI_ARMS), ['gcli'])
@@ -26,7 +26,7 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
   assert.equal(route.routable, false)
   assert.equal(route.transport, 'cli')
   assert.match(route.reason, /LOOM_GCLI_BUNDLE/, 'the refusal names the variable to set')
-  const fallback = routeFor('gcli', { providers: {}, env: {} })
+  const fallback = cliRoute('gcli', { env: {} })
   assert.equal(fallback.routable, false, 'a missing bundle is not routable')
   assert.match(fallback.reason, /LOOM_GCLI_BUNDLE/)
   ok('an unset bundle path is refused by name')
@@ -50,8 +50,8 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
   assert.equal(route.provider, null, 'a CLI arm has no T3 provider, and must not pretend to')
   assert.equal(route.paths.baseUrl, 'http://127.0.0.1:3425')
   assert.match(route.paths.cliHome, /gemini-home$/)
-  const viaRoute = routeFor('gcli', { providers: {}, env: { LOOM_GCLI_BUNDLE: 'C:/ok/gemini.js' }, exists: () => true })
-  assert.equal(viaRoute.transport, 'cli', 'routeFor keeps the transport it found')
+  const viaRoute = cliRoute('gcli', { env: { LOOM_GCLI_BUNDLE: 'C:/ok/gemini.js' }, exists: () => true })
+  assert.equal(viaRoute.transport, 'cli', 'cliRoute keeps the transport it found')
   ok('a bundle that exists routes as a CLI arm with its own paths')
 }
 
@@ -133,7 +133,7 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
     spawn,
   })
   assert.equal(run.ok, false)
-  assert.match(run.error, /no result/)
+  assert.match(run.error, /without an answer|no result/)
   assert.match(run.error, /approval required/)
   ok('a run with no JSON answer fails with the CLI output attached')
 }

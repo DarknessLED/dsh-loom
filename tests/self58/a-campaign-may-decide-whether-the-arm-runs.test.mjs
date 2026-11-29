@@ -37,13 +37,12 @@ function routed(config) {
   const calls = []
   const dispatcher = new Dispatcher({
     ctx: {},
-    config: { ...config, session: { ...config.session, dispatch: { ...config.session.dispatch, armTransport: 't3' } } },
+    config,
     log: () => {},
-    providers: () => PROVIDERS,
-    cliRouteFor: () => ({ routable: false, transport: 'cli', reason: 'not under test' }),
-    armRun: async (args) => {
+    cliRouteFor: () => ({ routable: true, transport: 'cli', binary: 'codex' }),
+    cliRun: async (args) => {
       calls.push(args)
-      return { ok: true, reply: REPORT, wallMs: 11, threadId: 'mcp:t2', runId: 'run:2', status: 'completed' }
+      return { ok: true, reply: REPORT, wallMs: 11, status: 'completed' }
     },
   })
   return { dispatcher, calls }
@@ -92,7 +91,8 @@ function routed(config) {
   const attempt = made.runtime.events.filter((e) => e.type === 'attempt.finished').at(-1)?.data ?? null
   rmSync(dir, { recursive: true, force: true })
   assert.equal(calls.length, 1, 'the campaign asked for execution, so the transport ran')
-  assert.equal(attempt.armRan?.provider, 'codex', 'and the record names the host that ran it')
+  assert.equal(attempt.armRan?.arm, 'codex', 'and the record names the harness that ran it')
+  assert.equal(attempt.armRan?.transport, 'cli', 'and the transport is the CLI this round started itself')
   assert.equal(attempt.armRan?.billing, 'unmetered', 'and that we cannot meter its tokens')
   ok('an opted-in campaign runs on the named host, and the round says which')
 }

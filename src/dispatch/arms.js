@@ -1,194 +1,36 @@
-/**
- * The far side of an arm: which agent program actually does the work, and which
- * model it runs on.
- *
- * The stage plan names an arm per stage (`codex`, `gcli`, ...). An arm is only a
- * *declaration* until something can start it, and the loop's own executor is one
- * DSH subagent. T3 Code is the host that can start the other four: it owns the
- * agent programs, their credentials and their sandboxes, and it takes a
- * `--provider`/`--model` pair per thread. So this module is the seam that turns
- * `{arm, model}` into a command, and back into an answer.
- *
- * Two things it deliberately does not do:
- *
- *   - it does not guess a provider for a harness T3 does not ship (Gemini CLI has
- *     no provider instance here; `agy` maps to `antigravity`, `cc` to
- *     `claudeAgent`, `codex` to `codex`). A missing provider is a reason to fall
- *     back, not a reason to pick the nearest thing and call it routed.
- *   - it does not assume a provider advertises the model the plan named. T3
- *     advertises a per-provider model list and refuses anything outside it, so a
- *     name that is not on the list is adjusted once, visibly, and reported.
- */
+// The other harnesses a plan may hand a role to, and the one way to start them.
+//
+// An "arm" is a coding CLI that can do one stage's work: `codex`, `cc` (Claude
+// Code), `agy` (Antigravity), `gcli` (Gemini CLI) or `grok`. Each is started as
+// a plain process with one argv and one parser; nothing in between. That is a
+// deliberate demotion of T3 Code, which used to sit in this path and earned it
+// out: a settings file whose schema we wrote wrong (T3 answered "Could not read
+// settings"), a project registry that refuses a thread in a directory it has
+// never seen (our attempts run in `.../worktrees/<campaign>/<attempt>`), and a
+// `cmd /d /s /c` quoting bug that turned a quoted path into a literal. A spawn
+// has none of those failure modes and needs nothing installed but the CLI and
+// the gateway.
+//
+// Every arm also talks to magpie (`http://127.0.0.1:3425`), not to its vendor:
+// the model slug is a magpie routing group, so the money is magpie's and one
+// key serves all of them. No drive letters in this file -- the only absolute
+// path it may know is the one an operator sets in the environment.
 import { spawn as nodeSpawn } from 'node:child_process'
-import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-/** Arm names as the benchmark measured them. */
-export const ARM_PROVIDERS = {
-  dsh: null,
-  cc: 'claudeAgent',
-  codex: 'codex',
-  gcli: null,
-  agy: 'antigravity',
-}
-
-/**
- * The model every routed arm asks for unless a stage overrides it.
- *
- * `auto/deepseek-v4.1-flash` is a magpie *routing group*, not a model: the
- * gateway picks the concrete model behind it. That is the same idea as a
- * client's "Auto" model option, one layer down; asking for it by group id keeps
- * the loop from pinning a model the account may lose access to tomorrow.
- */
+/** The routing group every arm starts on when a role did not choose one. */
 export const DEFAULT_ARM_MODEL = 'auto/deepseek-v4.1-flash'
 
-/** Where T3 keeps its CLI shim and its provider caches. */
-export function t3Home(home = homedir()) {
-  return join(home, '.t3')
-}
-
-export function t3Command(home = homedir()) {
-  return join(t3Home(home), 'bin', 't3.cmd')
-}
-
 /**
- * The argv for one delegated attempt.
+ * Where each CLI lives and how it is spelled.
  *
- * The prompt goes over stdin (`-`) rather than argv: an attempt brief is tens of
- * kilobytes and well past what a Windows command line carries, and quoting it
- * into a `.cmd` line would make the quoting bug part of the transport.
- */
-export function threadArgs({ cwd, provider, model }) {
-  return ['thread', 'start', cwd, '-', '--provider', provider, '--model', model, '--wait', '--json']
-}
-
-/**
- * Read the one JSON line T3 prints for a finished run.
- *
- * `--json` prints a single object on the last line; anything the agent printed
- * before it is not the transport's business. A run that failed still carries a
- * status and an error, and that is a result -- not a crash.
- */
-export function parseT3Reply(stdout) {
-  const lines = String(stdout ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-  for (let i = lines.length - 1; i >= 0; i -= 1) {
-    if (!lines[i].startsWith('{')) continue
-    let parsed
-    try {
-      parsed = JSON.parse(lines[i])
-    } catch {
-      continue
-    }
-    if (!parsed || typeof parsed !== 'object' || !('status' in parsed)) continue
-    return {
-      status: typeof parsed.status === 'string' ? parsed.status : 'unknown',
-      reply: typeof parsed.reply === 'string' ? parsed.reply : null,
-      error: typeof parsed.error === 'string' && parsed.error ? parsed.error : null,
-      threadId: typeof parsed.threadId === 'string' ? parsed.threadId : null,
-      runId: typeof parsed.runId === 'string' ? parsed.runId : null,
-    }
-  }
-  return null
-}
-
-/**
- * The model a provider will actually accept.
- *
- * T3 refuses a model the provider does not advertise ("is not advertised by
- * provider ..."), so a plan that names a model for the wrong family would fail
- * every attempt. The wanted name wins when it is on the list; otherwise a
- * routing group is preferred (it is the closest thing to "let the gateway
- * decide"), then anything containing `deepseek`, then the first advertised name.
- * The caller records `adjusted` so a silently substituted model never reads as a
- * routing decision.
- */
-export function pickAdvertisedModel(advertised, wanted, { fallbacks = [] } = {}) {
-  const list = (Array.isArray(advertised) ? advertised : []).filter((m) => typeof m === 'string' && m)
-  if (wanted && list.includes(wanted)) return { model: wanted, adjusted: false, reason: 'advertised' }
-  // A gateway publishes a route the provider catalog may not have learned yet.
-  // For a routing group the honest substitute is another model in the same
-  // group, not any routing group: choosing group/smart-split when the campaign
-  // asked for free would run the expensive side of an A/B and record the cheap
-  // side's name. The catalog's own stale entry is the fallback, named as such.
-  const fallback = (Array.isArray(fallbacks) ? fallbacks : []).find((m) => typeof m === 'string' && list.includes(m))
-  if (fallback) return { model: fallback, adjusted: true, reason: `not in the provider catalog yet; the free-tier ${fallback} is` }
-  if (!list.length) return { model: wanted ?? null, adjusted: false, reason: 'no list' }
-  const group = list.find((m) => m.startsWith('group/') || m.startsWith('auto/'))
-  if (group) return { model: group, adjusted: true, reason: `not advertised; a routing group is (${group})` }
-  const deepseek = list.find((m) => /deepseek/i.test(m))
-  if (deepseek) return { model: deepseek, adjusted: true, reason: `not advertised; ${deepseek} is` }
-  return { model: list[0], adjusted: true, reason: `not advertised; ${list[0]} is` }
-}
-
-/**
- * The providers this machine can actually run, and the models each one accepts.
- *
- * Read from T3's own provider caches rather than by starting the server: the
- * caches are what the CLI itself reads to decide what is installed, and asking
- * them costs one directory listing instead of a network round trip on every
- * round. A provider that is installed but not enabled is not routable.
- */
-export function readProviders({ home = homedir(), fs = { readFileSync, readdirSync, existsSync } } = {}) {
-  const dir = join(t3Home(home), 'caches')
-  const out = {}
-  if (!fs.existsSync(dir)) return out
-  let names = []
-  try {
-    names = fs.readdirSync(dir)
-  } catch {
-    return out
-  }
-  for (const name of names) {
-    if (!name.endsWith('.json') || name.includes('-probe')) continue
-    let data
-    try {
-      data = JSON.parse(fs.readFileSync(join(dir, name), 'utf8'))
-    } catch {
-      continue
-    }
-    if (!data || typeof data !== 'object' || !data.displayName) continue
-    const id = name.replace(/\.json$/, '')
-    out[id] = {
-      id,
-      displayName: data.displayName,
-      status: typeof data.status === 'string' ? data.status : null,
-      enabled: data.enabled === true,
-      // The cache writes each model as `{slug, name, ...}`; reading only bare
-      // strings made every provider look like it advertised nothing, and the
-      // routing then said "no list" while the list was right there.
-      models: Array.isArray(data.models)
-        ? data.models
-            .map((m) => (typeof m === 'string' ? m : m?.slug))
-            .filter((m) => typeof m === 'string' && m.length > 0)
-        : [],
-    }
-  }
-  return out
-}
-
-/**
- * Harnesses nobody publishes as a T3 provider, run as a plain CLI instead.
- *
- * `gcli` is Google's Gemini CLI. T3 does list an `antigravity` provider, but
- * that is a different program (Antigravity, the Google/Windsurf agent app) --
- * routing `gcli` through it would claim one harness ran while another one did.
- * So this arm gets its own transport, and it needs nothing but the bundle path:
- * the gateway URL is magpie, the API key is the literal `magpie` the gateway
- * accepts, and the CLI home is ours because Gemini CLI insists on an auth
- * selection on disk before it starts.
- */
-/**
- * Harnesses run as plain CLIs against magpie, one spec per arm.
- *
- * `kind` picks the argv and the parser; every arm points its endpoint at the
- * gateway, so the model slug is a routing group and the money is magpie's, not
- * the CLI vendor's. `candidates` are home-relative install locations, probed in
- * order; the env var always wins. No drive letters here: the only absolute
- * path this file may know is the one an operator sets.
+ * `candidates` are home-relative install locations, probed in order; the env var
+ * always wins. `dsh` is absent on purpose: the loop runs that one itself, and
+ * listing it here would invite a plan to spawn the process it is already in.
  */
 export const CLI_ARMS = {
-  gcli: { kind: 'gcli', env: 'LOOM_GCLI_BUNDLE', why: 'Gemini CLI, run directly', candidates: [] },
   cc: { kind: 'cc', env: 'LOOM_CLAUDE_CLI', why: 'Claude Code, run directly', candidates: ['.local/bin/claude.exe'] },
   codex: {
     kind: 'codex',
@@ -197,7 +39,12 @@ export const CLI_ARMS = {
     candidates: ['AppData/Local/Programs/OpenAI/Codex/bin/codex.EXE'],
   },
   agy: { kind: 'agy', env: 'LOOM_AGY_CLI', why: 'Antigravity, run directly', candidates: [] },
+  gcli: { kind: 'gcli', env: 'LOOM_GCLI_BUNDLE', why: 'Gemini CLI, run directly', candidates: [] },
+  grok: { kind: 'grok', env: 'LOOM_GROK_CLI', why: 'Grok CLI, run directly', candidates: ['.local/bin/grok.exe'] },
 }
+
+/** The harnesses a plan may name, in the order a settings page lists them. */
+export const ARM_NAMES = ['dsh', 'cc', 'codex', 'agy', 'gcli', 'grok']
 
 const MAGPIE = 'http://127.0.0.1:3425'
 
@@ -227,10 +74,26 @@ export function cliBinary(arm, { env = process.env, home = homedir(), exists = e
   return { spec, binary: null, source: null }
 }
 
-/** Can this arm run as a CLI, and where is its binary? */
+/**
+ * Can this arm run, and where is its binary?
+ *
+ * `dsh` is answered here too, with `routable: false`, so a caller never has to
+ * special-case the loop's own harness before asking.
+ */
 export function cliRoute(arm, { env = process.env, home = homedir(), exists = existsSync } = {}) {
+  if (!arm || arm === 'dsh') {
+    return { routable: false, transport: 'own', reason: 'the loop runs this one itself', models: [], paths: cliPaths({ env, home }) }
+  }
   const found = cliBinary(arm, { env, home, exists })
-  if (!found.spec) return null
+  if (!found.spec) {
+    return {
+      routable: false,
+      transport: 'cli',
+      reason: `${arm} is not a harness this loop knows (${ARM_NAMES.join(', ')})`,
+      models: [],
+      paths: cliPaths({ env, home }),
+    }
+  }
   const paths = cliPaths({ env, home })
   if (!found.binary) {
     const where = (found.spec.candidates ?? []).length ? ` at ${found.spec.candidates.join(' or ')}` : ''
@@ -262,215 +125,14 @@ export function cliRoute(arm, { env = process.env, home = homedir(), exists = ex
   }
 }
 
-/** Can this arm be started at all, and by whom? */
-export function routeFor(arm, { providers = {}, home = homedir(), exists = existsSync, env = process.env } = {}) {
-  const provider = ARM_PROVIDERS[arm] ?? null
-  if (!arm || arm === 'dsh') return { routable: false, reason: 'the loop runs this one itself', provider: null, models: [] }
-  if (!provider) {
-    // No T3 provider ships this harness; a plain CLI may still be able to run it.
-    const via = cliRoute(arm, { env, home, exists })
-    if (via) return via
-    return { routable: false, reason: `no T3 provider ships the ${arm} harness`, provider: null, models: [] }
-  }
-  const known = providers[provider]
-  if (!known) return { routable: false, reason: `T3 has no provider instance ${provider}`, provider, models: [] }
-  if (known.enabled === false || (known.status && known.status !== 'ready')) {
-    return { routable: false, reason: `provider ${provider} is ${known.status ?? 'disabled'}`, provider, models: known.models }
-  }
-  if (!exists(t3Command(home))) {
-    return { routable: false, reason: 'the T3 CLI is not installed', provider, models: known.models }
-  }
-  return { routable: true, reason: `delegated to T3 provider ${provider}`, provider, models: known.models }
-}
-
-/** Quote only what needs it: cmd treats a quoted command name as a literal. */
-function quoted(arg) {
-  const text = String(arg)
-  return /\s/.test(text) ? `"${text}"` : text
-}
-
-/**
- * The directory T3 has to know about for a thread to start in `cwd`.
- *
- * T3 starts a thread in a *project*, not in any directory: a worktree path that
- * belongs to no project is answered with "No T3 Code project matches". Our
- * attempts run in `.../worktrees/<campaign>/<attempt>`, so the campaign's
- * worktree root is the stable thing to register -- one project per campaign
- * instead of one per attempt, and attempt directories are then inside it.
- */
-export function projectRootFor(cwd) {
-  const parts = String(cwd ?? '').split(/[\\/]/).filter(Boolean)
-  const last = parts[parts.length - 1] ?? ''
-  if (/^r\d+a\d+$/.test(last) && parts.length >= 2) return parts.slice(0, -1).join('\\')
-  return String(cwd ?? '')
-}
-
-/** Register a project with T3, if it is not one already. Silence is success. */
-async function addProject({ file, dir, spawn, timeoutMs = 60_000 }) {
-  return new Promise((resolve) => {
-    let child
-    const finish = (value) => {
-      clearTimeout(timer)
-      resolve(value)
-    }
-    const timer = setTimeout(() => {
-      try {
-        child?.kill()
-      } catch {
-        /* already gone */
-      }
-      finish({ ok: false, reason: 'the project registration timed out' })
-    }, Math.max(1, timeoutMs))
-    try {
-      child = spawn('cmd.exe', ['/d', '/s', '/c', file, 'project', 'add', quoted(dir)], {
-        windowsHide: true,
-        env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
-    } catch (err) {
-      finish({ ok: false, reason: String(err?.message ?? err) })
-      return
-    }
-    let out = ''
-    child.stdout?.on('data', (chunk) => {
-      out += String(chunk)
-    })
-    child.stderr?.on('data', (chunk) => {
-      out += String(chunk)
-    })
-    child.on('error', (err) => finish({ ok: false, reason: String(err?.message ?? err) }))
-    child.on('close', (code) => {
-      // Adding a project that already exists fails too, and that is fine: the
-      // only thing this call is for is "make sure T3 knows the path".
-      finish({ ok: code === 0, reason: out.trim().split(/\r?\n/).slice(-1)[0] ?? '' })
-    })
+/** Every arm that can be started on this machine, with the reason when it cannot. */
+export function armInventory({ env = process.env, home = homedir(), exists = existsSync } = {}) {
+  return ARM_NAMES.map((arm) => {
+    const route = cliRoute(arm, { env, home, exists })
+    return { arm, routable: route.routable, transport: route.transport, reason: route.reason, binary: route.paths?.binary ?? null }
   })
 }
 
-/**
- * Run one attempt on another agent program and come back with its answer.
- *
- * `--wait` makes the CLI print one JSON line when the run settles, so the
- * promise resolves exactly when the agent is done. The child's stdin carries the
- * brief; its stdout is the transport's JSON (the agent's own chatter is on its
- * own stream and is not parsed here).
- *
- * A thread cannot start in a directory T3 does not already know: the first live
- * round failed with "No T3 Code project matches", which is a setup fact and not a
- * failure of the harness. So the first refusal is answered by registering the
- * campaign's worktree root and trying once more.
- */
-export async function runViaT3({
-  cwd,
-  prompt,
-  provider,
-  model,
-  timeoutMs = 20 * 60_000,
-  home = homedir(),
-  spawn = nodeSpawn,
-} = {}) {
-  const file = t3Command(home)
-  const args = threadArgs({ cwd, provider, model })
-
-  const one = () =>
-    new Promise((resolve) => {
-      const startedAt = Date.now()
-      let settled = false
-      const done = (value) => {
-        if (settled) return
-        settled = true
-        resolve(value)
-      }
-      let child
-      try {
-        child = spawn('cmd.exe', ['/d', '/s', '/c', file, ...args.map(quoted)], {
-          cwd,
-          windowsHide: true,
-          env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
-          stdio: ['pipe', 'pipe', 'pipe'],
-        })
-      } catch (err) {
-        done({ ok: false, reply: null, error: `could not start the T3 CLI: ${err?.message ?? err}`, wallMs: 0, timedOut: false })
-        return
-      }
-      let stdout = ''
-      let stderr = ''
-      const timer = setTimeout(() => {
-        try {
-          child.kill()
-        } catch {
-          /* the run is already gone */
-        }
-        done({
-          ok: false,
-          reply: null,
-          error: `the ${provider} run did not settle inside ${Math.round(timeoutMs / 1000)}s`,
-          wallMs: Date.now() - startedAt,
-          timedOut: true,
-        })
-      }, Math.max(1, timeoutMs))
-      child.stdout?.on('data', (chunk) => {
-        stdout += String(chunk)
-      })
-      child.stderr?.on('data', (chunk) => {
-        stderr += String(chunk)
-      })
-      child.on('error', (err) => {
-        clearTimeout(timer)
-        done({ ok: false, reply: null, error: err?.message ?? String(err), wallMs: Date.now() - startedAt, timedOut: false })
-      })
-      child.on('close', (code) => {
-        clearTimeout(timer)
-        const parsed = parseT3Reply(stdout)
-        const wallMs = Date.now() - startedAt
-        if (!parsed) {
-          const tail = (stderr || stdout).trim().split(/\r?\n/).slice(-3).join(' | ')
-          done({
-            ok: false,
-            reply: null,
-            error: `T3 printed no result line (exit ${code})${tail ? `: ${tail}` : ''}`,
-            wallMs,
-            timedOut: false,
-          })
-          return
-        }
-        const ok = parsed.status === 'completed'
-        done({
-          ok,
-          reply: parsed.reply,
-          error: parsed.error,
-          threadId: parsed.threadId,
-          runId: parsed.runId,
-          status: parsed.status,
-          wallMs,
-          timedOut: false,
-          exitCode: typeof code === 'number' ? code : null,
-        })
-      })
-      try {
-        child.stdin?.end(String(prompt ?? ''))
-      } catch {
-        /* a closed stdin is reported by the close handler */
-      }
-    })
-
-  let result = await one()
-  if (!result.ok && /No T3 Code project matches/i.test(String(result.error ?? ''))) {
-    const dir = projectRootFor(cwd)
-    const added = await addProject({ file, dir, spawn })
-    result = await one()
-    result = { ...result, project: { dir, registered: added.ok, note: added.reason } }
-  }
-  return result
-}
-
-/**
- * Run one arm as a CLI against magpie, with the environment Gemini CLI needs.
- *
- * `--approval-mode yolo` is not a shortcut: without it the write tools stay
- * unauthorised and the run fails on its first edit. stdin is `ignore` because
- * inheriting a pipe makes it die with `EBADF`.
- */
 /** The gateway key: the environment, then the dsh credentials file, then the
  * literal the gateway accepts for keyless local use. */
 export function magpieKey({ home = homedir(), env = process.env, read = readFileSync, exists = existsSync } = {}) {
@@ -524,7 +186,16 @@ function plainText(stdout) {
   return text || null
 }
 
-/** One argv, one environment, one parser -- per arm kind. */
+/**
+ * One argv, one environment, one parser -- per arm kind.
+ *
+ * Every arm is pointed at magpie, so `model` is a routing-group slug and the key
+ * is the gateway's. The flags are the ones that were actually observed working
+ * for that CLI: codex needs its provider **named** as well as selected (without
+ * `model_providers.magpie.name` it exits with "provider name must not be empty"),
+ * and Gemini CLI needs `--approval-mode yolo` or its write tools stay
+ * unauthorised.
+ */
 export function armInvocation({ kind, paths, model, prompt, key = 'magpie' }) {
   const text = String(prompt ?? '')
   const chosen = model || DEFAULT_ARM_MODEL
@@ -577,16 +248,25 @@ export function armInvocation({ kind, paths, model, prompt, key = 'magpie' }) {
       parse: lastJsonLine(['response', 'message', 'text', 'content']),
     }
   }
+  if (kind === 'grok') {
+    // Grok CLI is the one arm whose flags are inferred rather than observed:
+    // it is listed so a project can opt in, and `why` says so.
+    return {
+      command: paths.binary,
+      args: ['-p', text, '--model', chosen],
+      env: { XAI_API_KEY: key },
+      parse: plainText,
+    }
+  }
   return null
 }
 
 /**
  * Run one arm as a plain CLI against magpie.
  *
- * No T3 in the path: the argv and the parser come from `armInvocation`, so an
- * arm whose binary is installed runs even when T3 is closed, mid-upgrade, or
- * has lost its settings file (all three happened). stdin is `ignore` because
- * Gemini CLI dies with EBADF on an inherited pipe.
+ * stdin is `ignore` because Gemini CLI dies with EBADF on an inherited pipe. A
+ * failed run keeps the last lines of stderr in its error: "exited 1 without an
+ * answer" alone sent us looking in the wrong place once already.
  */
 export async function runViaCli({
   cwd,
@@ -622,10 +302,13 @@ export async function runViaCli({
   return new Promise((resolve) => {
     const startedAt = Date.now()
     let settled = false
+    // Every answer from this transport says which transport it came from: a
+    // reader with both paths in the history must be able to tell them apart
+    // without inferring it from which fields happen to be present.
     const done = (value) => {
       if (settled) return
       settled = true
-      resolve(value)
+      resolve({ transport: 'cli', ...value })
     }
     let child
     try {
@@ -663,34 +346,30 @@ export async function runViaCli({
     })
     child.on('error', (err) => {
       clearTimeout(timer)
-      done({ ok: false, reply: null, error: err?.message ?? String(err), wallMs: Date.now() - startedAt, timedOut: false })
+      done({ ok: false, reply: null, error: `could not start ${arm}: ${err?.message ?? err}`, wallMs: Date.now() - startedAt, timedOut: false })
     })
     child.on('close', (code) => {
       clearTimeout(timer)
-      let reply = null
-      let status = 'failed'
-      let error = null
+      const wallMs = Date.now() - startedAt
+      let answer = null
       try {
-        reply = plan.parse(stdout)
-        status = reply != null ? 'completed' : 'failed'
-        if (reply == null) {
-          const said = (stderr || stdout).trim().split(/\r?\n/).slice(-2).join(' | ')
-          error = `${arm} exited ${code} without an answer${said ? `: ${said}` : ''}`
-        }
-      } catch {
-        error = `${arm} printed no result (exit ${code}): ${(stderr || stdout).trim().split(/\r?\n/).slice(-2).join(' | ')}`
+        answer = plan.parse(stdout)
+      } catch (err) {
+        answer = null
       }
-      done({
-        ok: status === 'completed',
-        reply,
-        error,
-        status,
-        wallMs: Date.now() - startedAt,
-        timedOut: false,
-        exitCode: typeof code === 'number' ? code : null,
-        transport: 'cli',
-      })
+      if (!answer) {
+        const tail = (stderr || stdout).trim().split(/\r?\n/).slice(-2).join(' | ')
+        done({
+          ok: false,
+          reply: null,
+          error: `${arm} exited ${code} without an answer${tail ? `: ${tail}` : ''}`,
+          wallMs,
+          timedOut: false,
+          exitCode: typeof code === 'number' ? code : null,
+        })
+        return
+      }
+      done({ ok: true, reply: answer, error: null, wallMs, timedOut: false, exitCode: typeof code === 'number' ? code : null })
     })
   })
 }
-

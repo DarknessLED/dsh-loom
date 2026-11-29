@@ -212,6 +212,19 @@ window.__ModuleLoader__.load({
       ' letter-spacing:.01em;color:var(--loom-ink)}',
       '.loom-sec-head .n{margin-left:auto;font-family:var(--loom-mono);font-size:11.5px;font-weight:400;letter-spacing:0;',
       ' color:var(--loom-faint)}',
+      // ---- the Auto board -------------------------------------------------
+      '.loom-auto{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px}',
+      '.loom-autorow{display:flex;align-items:baseline;gap:6px;padding:3px 2px;font-size:11.5px;border-bottom:1px solid var(--loom-line)}',
+      '.loom-autorow .role{font-family:var(--loom-mono);min-width:64px;opacity:.8}',
+      '.loom-autorow .pick{font-family:var(--loom-mono);font-weight:600}',
+      '.loom-autorow .wants{opacity:.55;font-size:10.5px}',
+      '.loom-autorow .grp{margin-left:auto;font-family:var(--loom-mono);font-size:10.5px;opacity:.7}',
+      '.loom-autorow .arm{font-family:var(--loom-mono);font-size:10.5px;opacity:.55}',
+      '.loom-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}',
+      '.loom-chip{border:1px solid var(--loom-line);background:transparent;color:inherit;font:inherit;font-family:var(--loom-mono);',
+      ' font-size:10.5px;line-height:18px;padding:1px 8px;border-radius:999px;cursor:pointer;opacity:.6}',
+      '.loom-chip.on{border-color:var(--dsw-alias-brand-primary,#4D6BFE);color:var(--dsw-alias-brand-primary,#4D6BFE);opacity:1}',
+      '.loom-chip[disabled]{cursor:default;opacity:.35}',
       // ---- campaign cards -------------------------------------------------
       '.loom-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:8px;align-items:start;min-width:0}',
       // rows would stretch every card to the height of the tallest one in its
@@ -2508,7 +2521,10 @@ window.__ModuleLoader__.load({
         })
 
         var detailBlock = null
-        if (chosen) {
+        // `d` is null until the first fetch settles for this slug; a preview
+        // host that renders one frame before the effect runs is a real case,
+        // and reading `d.loading` there takes the whole panel down.
+        if (chosen && d) {
           if (d.loading) detailBlock = h('div', { className: 'loom-worknote' }, '正在读取 ' + chosen + '…')
           else if (d.error) detailBlock = h('div', { className: 'loom-worknote bad' }, d.error)
           else {
@@ -2564,6 +2580,119 @@ window.__ModuleLoader__.load({
       var useCallback = react.useCallback
 
       var ResearchSection = Research(react)
+
+      // The Auto board: what would run each role, and the two preferences that
+      // decide it. It is a page a person reads before trusting a round, so it
+      // sits beside the research shelf and never asks which campaign it means.
+      function AutoBoard(props) {
+        var busyState = useState(null)
+        var busy = busyState[0]
+        var setBusy = busyState[1]
+        var data = props.data || null
+        var auto = data && data.auto ? data.auto : null
+        function post(payload) {
+          setBusy(payload.action + ':' + (payload.arm || payload.modelPlan || ''))
+          fetch(ROUTE, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(Object.assign({ reason: 'auto board' }, payload)),
+          })
+            .then(function (r) {
+              return r.json().then(function (body) {
+                if (!r.ok) throw new Error(text(body && body.error, 'HTTP ' + r.status))
+                return body
+              })
+            })
+            .then(function () {
+              setBusy(null)
+              if (props.reload) props.reload()
+            })
+            .catch(function () {
+              setBusy(null)
+            })
+        }
+        if (!auto) {
+          return h('div', { className: 'loom-sec' }, h('div', { className: 'loom-sec-head' }, 'Auto'), h('div', { className: 'loom-worknote' }, '\u9762\u677f\u8fd8\u6ca1\u6709\u8bfb\u5230 Auto \u7684\u504f\u597d\u3002'))
+        }
+        var rows = auto.roles || []
+        var allowed = auto.harnesses || []
+        var every = auto.allHarnesses || allowed
+        var group = (auto.models && auto.models.plan) || null
+        return h(
+          'div',
+          { className: 'loom-sec' },
+          h('div', { className: 'loom-sec-head' }, 'Auto', h('span', { className: 'n' }, auto.enabled ? '\u5f00\u7740' : '\u5173\u7740')),
+          h(
+            'div',
+            { className: 'loom-worknote' },
+            '\u6bcf\u4e2a\u89d2\u8272\u4f1a\u7531\u8c01\u8dd1\u3001\u7528\u54ea\u4e2a\u8def\u7531\u7ec4\u3002\u96be\u5ea6\u4e0d\u662f\u9608\u503c\uff0c\u53ea\u662f\u7ed9\u4eba\u770b\u7684\u4e00\u884c\u5b57\uff1a' +
+              (auto.difficultyRule || ''),
+          ),
+          h(
+            'div',
+            { className: 'loom-auto' },
+            rows.map(function (row) {
+              var wants = row.harnessWanted && row.harnessWanted !== row.harness ? '\uff08\u672c\u6765\u8981\u7ed9 ' + row.harnessWanted + '\uff09' : ''
+              return h(
+                'div',
+                { className: 'loom-autorow', key: 'auto-' + row.role, title: (row.why || '') + (row.harnessNote || '') },
+                h('span', { className: 'role' }, row.role),
+                h('span', { className: 'pick' }, row.harness),
+                h('span', { className: 'wants' }, wants),
+                h('span', { className: 'grp' }, row.group || 'pinned'),
+                h('span', { className: 'arm' }, '\u5b9e\u6d4b ' + (row.measuredArm || '\u2014')),
+              )
+            }),
+          ),
+          h('div', { className: 'loom-worknote' }, '\u53ef\u7528 harness'),
+          h(
+            'div',
+            { className: 'loom-chips' },
+            every.map(function (arm) {
+              var on = allowed.indexOf(arm) >= 0
+              return h(
+                'button',
+                {
+                  key: 'h-' + arm,
+                  type: 'button',
+                  className: 'loom-chip' + (on ? ' on' : ''),
+                  'aria-pressed': on,
+                  disabled: busy === 'harness:' + arm || arm === 'dsh',
+                  title: arm === 'dsh' ? '\u5faa\u73af\u81ea\u5df1\u7684\u5b50\u4ee3\u7406\uff0c\u6c38\u8fdc\u53ef\u7528' : on ? '\u70b9\u4e00\u4e0b\u5c31\u4e0d\u518d\u7528\u5b83' : '\u70b9\u4e00\u4e0b\u5141\u8bb8\u7528\u5b83',
+                  onClick: function () {
+                    post({ action: 'harness', arm: arm, enabled: !on })
+                  },
+                },
+                arm,
+              )
+            }),
+          ),
+          h('div', { className: 'loom-worknote' }, '\u73b0\u5728\u6d4b\u54ea\u4e2a\u8def\u7531\u7ec4\uff08\u53ea\u5f71\u54cd Auto \u82b1\u8c01\u7684\u94b1\uff09'),
+          h(
+            'div',
+            { className: 'loom-chips' },
+            ['premium', 'balanced', 'free'].map(function (name) {
+              var on = group === name
+              var slug = auto.models && auto.models[name] ? auto.models[name] : name
+              return h(
+                'button',
+                {
+                  key: 'g-' + name,
+                  type: 'button',
+                  className: 'loom-chip' + (on ? ' on' : ''),
+                  'aria-pressed': on,
+                  disabled: busy === 'modelPlan:' + name,
+                  title: slug,
+                  onClick: function () {
+                    post({ action: 'modelPlan', modelPlan: on ? null : name })
+                  },
+                },
+                name,
+              )
+            }),
+          ),
+        )
+      }
 
       return function LoomPanel() {
         var s = useState({ loading: true, data: null, error: null, busy: null })
@@ -3175,6 +3304,8 @@ window.__ModuleLoader__.load({
           )
         }
 
+        var autoBlock = h(AutoBoard, { data: data, reload: load })
+
         var researchBlock = h(ResearchSection, {
           shelf: shelf,
           onReload: reloadShelf,
@@ -3208,7 +3339,7 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'loom', style: { height: '100%' } },
           header,
-          h('div', { className: 'loom-scroll', style: { overflowY: 'auto' } }, pendingBlock, strip, body, treeBlock, researchBlock),
+          h('div', { className: 'loom-scroll', style: { overflowY: 'auto' } }, pendingBlock, strip, body, autoBlock, treeBlock, researchBlock),
           footer,
         )
       }

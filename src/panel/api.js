@@ -9,7 +9,9 @@ import { applyApprovalEffects, applyRejectionEffects } from '../runtime/decision
 import { claimHeadline, filesInClaim } from '../knowledge/impact.js'
 import { describeEnd } from '../report/end.js'
 import { compareResearchArms, compareResearchFleet } from '../loop/research-trial.js'
-import { ARMS, STAGES, modelFor, modelGroupFor } from '../dispatch/stage-plan.js'
+import { ARMS, STAGES, allowedHarnesses, modelFor, modelGroupFor, routingTable } from '../dispatch/stage-plan.js'
+import { autoConfig, toggleHarness, writeAutoSettings } from '../dispatch/auto-settings.js'
+import { ARM_NAMES } from '../dispatch/arms.js'
 import { panelRoute } from './route.js'
 
 /**
@@ -412,6 +414,15 @@ export function panelState({ runtime, config } = {}) {
     /* an unreadable file keeps the configured default rather than taking the panel down */
   }
   const planOn = settings.plan === null ? config?.loopPolicy?.planMode === 'full' : settings.plan === true
+  // The Auto page's two preferences live beside `settings.json` (that file only
+  // holds booleans and refuses anything else). Reading them here is what makes
+  // the page show the install's real answer instead of a copy of the defaults.
+  let auto = { config, auto: readAutoPreference(runtime) }
+  try {
+    auto = autoConfig(runtime.home ?? null, config)
+  } catch {
+    auto = { config, auto: readAutoPreference(runtime) }
+  }
   return {
     campaigns: rows,
     // The read/do trial across campaigns. Its `caveat` travels with the number:
@@ -453,10 +464,28 @@ export function panelState({ runtime, config } = {}) {
         ]),
       ),
     },
+    auto: {
+      ...routingTable(auto.config),
+      saved: { harnesses: auto.auto?.harnesses ?? null, modelPlan: auto.auto?.modelPlan ?? null },
+      // Every harness the loop can start, so a page can offer the ones this
+      // install has switched off rather than only the ones it already allows.
+      allHarnesses: [...ARM_NAMES],
+      valid: auto.auto?.valid !== false,
+    },
     rsi: { enabled: rsi.enabled !== false, at: rsi.at ?? null, by: rsi.by ?? 'config' },
     ownership: { owner: ownership.owner?.pid ?? null, mine: ownership.mine !== false },
     lean: lean ? { available: lean.available === true, versions: lean.versions ?? null } : null,
     now,
+  }
+}
+
+/** The saved Auto preferences, or the defaults when there is no home to read. */
+function readAutoPreference(runtime) {
+  try {
+    if (!runtime?.home) return { harnesses: null, modelPlan: null, valid: true }
+    return autoConfig(runtime.home, {}).auto ?? { harnesses: null, modelPlan: null, valid: true }
+  } catch {
+    return { harnesses: null, modelPlan: null, valid: true }
   }
 }
 
@@ -490,6 +519,25 @@ export function panelAction({ runtime, config }, body) {
     const on = body.enabled === true || body.on === true
     runtime.setSettings({ dispatch: on }, { by: 'human:panel', reason: body.reason ?? null })
     return { ok: true, dispatch: panelState({ runtime, config }).dispatch }
+  }
+  // The Auto page's two decisions. They are preferences, not campaign state, so
+  // they are answered before a campaign is resolved -- a page with no campaigns
+  // must still be able to say which harnesses it may start.
+  if (action === 'harness') {
+    // The starting point is what this install allows, not every arm the loop
+    // knows about: toggling one off must not switch on the harnesses nobody
+    // installed (that turned a two-harness install into a six-harness one).
+    const current = readAutoPreference(runtime).harnesses ?? allowedHarnesses(config)
+    const arm = String(body.arm ?? '')
+    const on = body.enabled === true || body.on === true
+    const next = toggleHarness(current, arm, on)
+    writeAutoSettings(runtime.home, { harnesses: next }, { by: 'human:panel', reason: body.reason ?? null })
+    return { ok: true, auto: panelState({ runtime, config }).auto }
+  }
+  if (action === 'modelPlan') {
+    const plan = body.modelPlan === null || body.modelPlan === undefined ? null : String(body.modelPlan)
+    writeAutoSettings(runtime.home, { modelPlan: plan }, { by: 'human:panel', reason: body.reason ?? null })
+    return { ok: true, auto: panelState({ runtime, config }).auto }
   }
   if (action === 'enable' || action === 'disable') {
     if (typeof runtime.setEnabled !== 'function') throw new Error('this runtime cannot switch the loop')
