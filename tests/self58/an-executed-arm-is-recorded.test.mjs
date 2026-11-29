@@ -30,17 +30,23 @@ const dispatch = (extra = {}) => ({
   },
 })
 
-function routed(config, { armRun, providers = () => PROVIDERS } = {}) {
+// These blocks are about the T3 transport, so they say so: the default is now
+// the plain CLI, and a spec that forgot the preference would silently spawn a
+// real coding agent on a machine that has one installed.
+function routed(config, { armRun, providers = () => PROVIDERS, cliRouteFor = null, cliRun = null } = {}) {
   const calls = []
+  const t3 = armRun ?? (async (args) => {
+    calls.push(args)
+    return { ok: true, reply: REPORT, wallMs: 42, threadId: 'mcp:t1', runId: 'run:1', status: 'completed' }
+  })
   const dispatcher = new Dispatcher({
     ctx: {},
-    config,
+    config: { ...config, session: { ...config.session, dispatch: { ...config.session?.dispatch, armTransport: 't3' } } },
     log: () => {},
     providers,
-    armRun: armRun ?? (async (args) => {
-      calls.push(args)
-      return { ok: true, reply: REPORT, wallMs: 42, threadId: 'mcp:t1', runId: 'run:1', status: 'completed' }
-    }),
+    armRun: t3,
+    cliRouteFor: cliRouteFor ?? (() => ({ routable: false, transport: 'cli', reason: 'not under test' })),
+    cliRun,
   })
   return { dispatcher, calls }
 }
@@ -135,6 +141,37 @@ function routed(config, { armRun, providers = () => PROVIDERS } = {}) {
   assert.equal('armNote' in attempt, false)
   assert.equal('modelTarget' in attempt, false)
   ok('a round with the switch off writes none of the routing fields')
+}
+
+// 6. The default transport is the CLI: no T3, no provider catalog, and the
+//    record says which one ran so a reader can tell them apart.
+{
+  const config = { ...baseConfig(), ...dispatch() }
+  const cliCalls = []
+  const t3Calls = []
+  const dispatcher = new Dispatcher({
+    ctx: {},
+    config,
+    log: () => {},
+    providers: () => PROVIDERS,
+    armRun: async (args) => {
+      t3Calls.push(args)
+      return { ok: true, reply: REPORT, wallMs: 1, status: 'completed' }
+    },
+    cliRouteFor: (arm) => ({ routable: true, transport: 'cli', kind: arm, provider: null, models: [], paths: { binary: `C:/fake/${arm}.exe` } }),
+    cliRun: async (args) => {
+      cliCalls.push(args)
+      return { ok: true, reply: REPORT, wallMs: 9, status: 'completed', transport: 'cli' }
+    },
+  })
+  const res = await dispatcher.run('the brief', { cwd: '/tmp', arm: 'codex', armExecution: 'execute', model: 'auto/deepseek-v4.1-flash' })
+  assert.equal(cliCalls.length, 1, 'the CLI was asked once')
+  assert.equal(t3Calls.length, 0, 'T3 was not asked at all')
+  assert.equal(cliCalls[0].arm, 'codex')
+  assert.equal(cliCalls[0].model, 'auto/deepseek-v4.1-flash')
+  assert.equal(res.armRan.transport, 'cli')
+  assert.equal(dispatcher.armNote.transport, 'cli')
+  ok('by default an arm is a plain CLI; T3 only when the install asks for it')
 }
 
 done()

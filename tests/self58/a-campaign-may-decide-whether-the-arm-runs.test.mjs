@@ -37,9 +37,10 @@ function routed(config) {
   const calls = []
   const dispatcher = new Dispatcher({
     ctx: {},
-    config,
+    config: { ...config, session: { ...config.session, dispatch: { ...config.session.dispatch, armTransport: 't3' } } },
     log: () => {},
     providers: () => PROVIDERS,
+    cliRouteFor: () => ({ routable: false, transport: 'cli', reason: 'not under test' }),
     armRun: async (args) => {
       calls.push(args)
       return { ok: true, reply: REPORT, wallMs: 11, threadId: 'mcp:t2', runId: 'run:2', status: 'completed' }

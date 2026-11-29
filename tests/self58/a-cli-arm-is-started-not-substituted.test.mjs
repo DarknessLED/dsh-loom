@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { ok, done } from '../chaos/fixture.mjs'
-import { cliRoute, cliPaths, routeFor, runViaCli, CLI_ARMS } from '../../src/dispatch/arms.js'
+import { armInvocation, cliRoute, cliPaths, routeFor, runViaCli, CLI_ARMS } from '../../src/dispatch/arms.js'
 
 ok('gcli is the arm with a CLI transport, and it is the only one', () => {
   assert.deepEqual(Object.keys(CLI_ARMS), ['gcli'])
@@ -133,7 +133,7 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
     spawn,
   })
   assert.equal(run.ok, false)
-  assert.match(run.error, /no JSON result/)
+  assert.match(run.error, /no result/)
   assert.match(run.error, /approval required/)
   ok('a run with no JSON answer fails with the CLI output attached')
 }
@@ -145,6 +145,25 @@ ok('gcli is the arm with a CLI transport, and it is the only one', () => {
   assert.equal(paths.node, 'C:/node/node.exe')
   assert.equal(paths.cliHome, 'C:/h')
   ok('node and the CLI home come from the environment')
+}
+
+// 7. Codex's provider has to be *named* in the same `-c` it is pointed at: an
+//    unnamed provider fails at startup with "provider name must not be empty",
+//    and a run that dies there looks exactly like a run that answered nothing.
+{
+  const plan = armInvocation({
+    kind: 'codex',
+    paths: { binary: 'C:/bin/codex.exe', baseUrl: 'http://127.0.0.1:3425' },
+    model: 'auto/deepseek-v4.1-flash',
+    prompt: 'reply with exactly: CLI-OK',
+    key: 'magpie',
+  })
+  assert.ok(plan.args.includes('model_providers.magpie.name=magpie'), 'the provider is named')
+  assert.ok(plan.args.includes('model_providers.magpie.base_url=http://127.0.0.1:3425/v1'), 'and pointed at magpie')
+  assert.ok(plan.args.includes('model_provider=magpie'), 'and selected')
+  assert.equal(plan.args.at(-1), 'reply with exactly: CLI-OK', 'the brief is the last argument')
+  assert.equal(plan.env.MAGPIE_GATEWAY_KEY, 'magpie', 'the key travels in the environment')
+  ok('the codex argv names its provider, points it at the gateway and ends with the brief')
 }
 
 done()

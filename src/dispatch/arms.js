@@ -178,11 +178,30 @@ export function readProviders({ home = homedir(), fs = { readFileSync, readdirSy
  * accepts, and the CLI home is ours because Gemini CLI insists on an auth
  * selection on disk before it starts.
  */
-export const CLI_ARMS = { gcli: { env: 'LOOM_GCLI_BUNDLE', why: 'Gemini CLI, run directly' } }
+/**
+ * Harnesses run as plain CLIs against magpie, one spec per arm.
+ *
+ * `kind` picks the argv and the parser; every arm points its endpoint at the
+ * gateway, so the model slug is a routing group and the money is magpie's, not
+ * the CLI vendor's. `candidates` are home-relative install locations, probed in
+ * order; the env var always wins. No drive letters here: the only absolute
+ * path this file may know is the one an operator sets.
+ */
+export const CLI_ARMS = {
+  gcli: { kind: 'gcli', env: 'LOOM_GCLI_BUNDLE', why: 'Gemini CLI, run directly', candidates: [] },
+  cc: { kind: 'cc', env: 'LOOM_CLAUDE_CLI', why: 'Claude Code, run directly', candidates: ['.local/bin/claude.exe'] },
+  codex: {
+    kind: 'codex',
+    env: 'LOOM_CODEX_CLI',
+    why: 'Codex CLI, run directly',
+    candidates: ['AppData/Local/Programs/OpenAI/Codex/bin/codex.EXE'],
+  },
+  agy: { kind: 'agy', env: 'LOOM_AGY_CLI', why: 'Antigravity, run directly', candidates: [] },
+}
 
 const MAGPIE = 'http://127.0.0.1:3425'
 
-/** Where the Gemini CLI bundle and its home live, from the environment. */
+/** Where the Gemini CLI bundle, the node that runs it, and the gateway live. */
 export function cliPaths({ env = process.env, home = homedir() } = {}) {
   const bundle = typeof env?.LOOM_GCLI_BUNDLE === 'string' ? env.LOOM_GCLI_BUNDLE.trim() : ''
   const node = typeof env?.LOOM_NODE === 'string' && env.LOOM_NODE.trim() ? env.LOOM_NODE.trim() : process.execPath
@@ -195,24 +214,52 @@ export function cliPaths({ env = process.env, home = homedir() } = {}) {
   return { bundle: bundle || null, node, cliHome, baseUrl }
 }
 
-/** Can this arm run as a CLI, and with what? */
-export function cliRoute(arm, { env = process.env, home = homedir(), exists = existsSync } = {}) {
-  const spec = CLI_ARMS[arm]
-  if (!spec) return null
-  const paths = cliPaths({ env, home })
-  if (!paths.bundle) {
-    return { routable: false, transport: 'cli', reason: `set ${spec.env} to the ${arm} bundle path`, models: [], paths }
+/** Resolve one arm's executable: the env override first, then home-relative probes. */
+export function cliBinary(arm, { env = process.env, home = homedir(), exists = existsSync } = {}) {
+  const spec = CLI_ARMS[arm] ?? null
+  if (!spec) return { spec: null, binary: null, source: null }
+  const named = typeof env?.[spec.env] === 'string' ? env[spec.env].trim() : ''
+  if (named) return { spec, binary: named, source: spec.env }
+  for (const rel of spec.candidates ?? []) {
+    const candidate = join(home, rel)
+    if (exists(candidate)) return { spec, binary: candidate, source: `home:${rel}` }
   }
-  if (!exists(paths.bundle)) {
+  return { spec, binary: null, source: null }
+}
+
+/** Can this arm run as a CLI, and where is its binary? */
+export function cliRoute(arm, { env = process.env, home = homedir(), exists = existsSync } = {}) {
+  const found = cliBinary(arm, { env, home, exists })
+  if (!found.spec) return null
+  const paths = cliPaths({ env, home })
+  if (!found.binary) {
+    const where = (found.spec.candidates ?? []).length ? ` at ${found.spec.candidates.join(' or ')}` : ''
     return {
       routable: false,
       transport: 'cli',
-      reason: `${spec.env} points at ${paths.bundle}, which is not there`,
+      reason: `no ${arm} CLI on this machine: set ${found.spec.env}${where ? ` (default${where})` : ''}`,
       models: [],
       paths,
     }
   }
-  return { routable: true, transport: 'cli', reason: `${spec.why} against magpie`, provider: null, models: [], paths }
+  if (!exists(found.binary)) {
+    return {
+      routable: false,
+      transport: 'cli',
+      reason: `${found.spec.env} points at ${found.binary}, which is not there`,
+      models: [],
+      paths,
+    }
+  }
+  return {
+    routable: true,
+    transport: 'cli',
+    reason: `${found.spec.why} against magpie`,
+    provider: null,
+    models: [],
+    paths: { ...paths, binary: found.binary },
+    kind: found.spec.kind,
+  }
 }
 
 /** Can this arm be started at all, and by whom? */
@@ -424,6 +471,123 @@ export async function runViaT3({
  * unauthorised and the run fails on its first edit. stdin is `ignore` because
  * inheriting a pipe makes it die with `EBADF`.
  */
+/** The gateway key: the environment, then the dsh credentials file, then the
+ * literal the gateway accepts for keyless local use. */
+export function magpieKey({ home = homedir(), env = process.env, read = readFileSync, exists = existsSync } = {}) {
+  if (typeof env?.MAGPIE_GATEWAY_KEY === 'string' && env.MAGPIE_GATEWAY_KEY.trim()) return env.MAGPIE_GATEWAY_KEY.trim()
+  try {
+    const file = join(home, '.dsh', '.credentials.yaml')
+    if (!exists(file)) return 'magpie'
+    const hit = /MAGPIE_GATEWAY_KEY\s*:\s*['"]?([^'"\s]+)/.exec(String(read(file, 'utf8')))
+    return hit ? hit[1] : 'magpie'
+  } catch {
+    return 'magpie'
+  }
+}
+
+/** The first string any of these keys holds, or null. */
+function firstText(value, keys) {
+  if (!value || typeof value !== 'object') return null
+  for (const key of keys) {
+    if (typeof value[key] === 'string' && value[key].trim()) return value[key]
+  }
+  return null
+}
+
+/** Parse a whole-JSON reply: Claude Code prints one object, Gemini CLI one too. */
+function wholeJson(keys) {
+  return (stdout) => {
+    const payload = JSON.parse(stdout)
+    return firstText(payload, keys)
+  }
+}
+
+/** Parse the last JSON line that carries an answer (Antigravity's stream-json). */
+function lastJsonLine(keys) {
+  return (stdout) => {
+    const lines = String(stdout || '').split(/\r?\n/).filter((line) => line.trim().startsWith('{'))
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      try {
+        const found = firstText(JSON.parse(lines[i]), keys)
+        if (found) return found
+      } catch {
+        /* a partial line is not an answer */
+      }
+    }
+    return null
+  }
+}
+
+/** Codex prints the answer as text; an empty transcript is not one. */
+function plainText(stdout) {
+  const text = String(stdout || '').trim()
+  return text || null
+}
+
+/** One argv, one environment, one parser -- per arm kind. */
+export function armInvocation({ kind, paths, model, prompt, key = 'magpie' }) {
+  const text = String(prompt ?? '')
+  const chosen = model || DEFAULT_ARM_MODEL
+  if (kind === 'gcli') {
+    return {
+      command: paths.node,
+      args: [paths.bundle, '-p', text, '-m', chosen, '--approval-mode', 'yolo', '--skip-trust', '--output-format', 'json'],
+      env: {
+        GEMINI_CLI_HOME: paths.cliHome,
+        GEMINI_CLI_TRUST_WORKSPACE: 'true',
+        GOOGLE_GEMINI_BASE_URL: paths.baseUrl,
+        GEMINI_API_KEY: key,
+      },
+      parse: wholeJson(['response']),
+    }
+  }
+  if (kind === 'cc') {
+    return {
+      command: paths.binary,
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', chosen, '--output-format', 'json', text],
+      env: { ANTHROPIC_BASE_URL: paths.baseUrl, ANTHROPIC_AUTH_TOKEN: key },
+      parse: wholeJson(['result', 'response', 'text']),
+    }
+  }
+  if (kind === 'codex') {
+    return {
+      command: paths.binary,
+      args: [
+        'exec',
+        '--ignore-user-config',
+        '-c', `model=${chosen}`,
+        '-c', 'model_provider=magpie',
+        '-c', 'model_providers.magpie.name=magpie',
+        '-c', `model_providers.magpie.base_url=${paths.baseUrl}/v1`,
+        '-c', 'model_providers.magpie.env_key=MAGPIE_GATEWAY_KEY',
+        '-c', 'model_providers.magpie.wire_api=responses',
+        '--sandbox', 'danger-full-access',
+        '--skip-git-repo-check',
+        text,
+      ],
+      env: { MAGPIE_GATEWAY_KEY: key },
+      parse: plainText,
+    }
+  }
+  if (kind === 'agy') {
+    return {
+      command: paths.binary,
+      args: ['-p', text, '--output-format', 'stream-json', '--dangerously-skip-permissions'],
+      env: {},
+      parse: lastJsonLine(['response', 'message', 'text', 'content']),
+    }
+  }
+  return null
+}
+
+/**
+ * Run one arm as a plain CLI against magpie.
+ *
+ * No T3 in the path: the argv and the parser come from `armInvocation`, so an
+ * arm whose binary is installed runs even when T3 is closed, mid-upgrade, or
+ * has lost its settings file (all three happened). stdin is `ignore` because
+ * Gemini CLI dies with EBADF on an inherited pipe.
+ */
 export async function runViaCli({
   cwd,
   prompt,
@@ -439,28 +603,22 @@ export async function runViaCli({
   if (!route || !route.routable) {
     return { ok: false, reply: null, error: route?.reason ?? `no CLI transport for ${arm}`, wallMs: 0, timedOut: false }
   }
-  const { node, bundle, cliHome, baseUrl } = route.paths
-  const settings = join(cliHome, '.gemini', 'settings.json')
-  try {
-    mkdirSync(dirname(settings), { recursive: true })
-    if (!exists(settings)) {
-      writeFileSync(settings, JSON.stringify({ security: { auth: { selectedType: 'gemini-api-key' } } }), 'utf8')
-    }
-  } catch {
-    /* a home the CLI cannot prepare is reported by the run itself */
+  const key = magpieKey({ home, env })
+  const plan = armInvocation({ kind: route.kind, paths: route.paths, model, prompt, key })
+  if (!plan) {
+    return { ok: false, reply: null, error: `no argv for ${arm}`, wallMs: 0, timedOut: false }
   }
-  const args = [
-    bundle,
-    '-p',
-    String(prompt ?? ''),
-    '-m',
-    model || DEFAULT_ARM_MODEL,
-    '--approval-mode',
-    'yolo',
-    '--skip-trust',
-    '--output-format',
-    'json',
-  ]
+  if (route.kind === 'gcli') {
+    const settings = join(route.paths.cliHome, '.gemini', 'settings.json')
+    try {
+      mkdirSync(dirname(settings), { recursive: true })
+      if (!exists(settings)) {
+        writeFileSync(settings, JSON.stringify({ security: { auth: { selectedType: 'gemini-api-key' } } }), 'utf8')
+      }
+    } catch {
+      /* a home the CLI cannot prepare is reported by the run itself */
+    }
+  }
   return new Promise((resolve) => {
     const startedAt = Date.now()
     let settled = false
@@ -471,17 +629,10 @@ export async function runViaCli({
     }
     let child
     try {
-      child = spawn(node, args, {
+      child = spawn(plan.command, plan.args, {
         cwd,
         windowsHide: true,
-        env: {
-          ...process.env,
-          GEMINI_CLI_HOME: cliHome,
-          GEMINI_CLI_TRUST_WORKSPACE: 'true',
-          GOOGLE_GEMINI_BASE_URL: baseUrl,
-          GEMINI_API_KEY: 'magpie',
-          PYTHONIOENCODING: 'utf-8',
-        },
+        env: { ...process.env, ...plan.env, PYTHONIOENCODING: 'utf-8' },
         stdio: ['ignore', 'pipe', 'pipe'],
       })
     } catch (err) {
@@ -520,11 +671,14 @@ export async function runViaCli({
       let status = 'failed'
       let error = null
       try {
-        const payload = JSON.parse(stdout)
-        reply = typeof payload.response === 'string' ? payload.response : null
+        reply = plan.parse(stdout)
         status = reply != null ? 'completed' : 'failed'
+        if (reply == null) {
+          const said = (stderr || stdout).trim().split(/\r?\n/).slice(-2).join(' | ')
+          error = `${arm} exited ${code} without an answer${said ? `: ${said}` : ''}`
+        }
       } catch {
-        error = `${arm} printed no JSON result (exit ${code}): ${(stderr || stdout).trim().split(/\r?\n/).slice(-2).join(' | ')}`
+        error = `${arm} printed no result (exit ${code}): ${(stderr || stdout).trim().split(/\r?\n/).slice(-2).join(' | ')}`
       }
       done({
         ok: status === 'completed',
@@ -539,3 +693,4 @@ export async function runViaCli({
     })
   })
 }
+

@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
 import { svc } from '../core/services.js'
 import { modelChainFor } from './models.js'
-import { pickAdvertisedModel, readProviders, routeFor, runViaCli, runViaT3 } from './arms.js'
+import { cliRoute, pickAdvertisedModel, readProviders, routeFor, runViaCli, runViaT3 } from './arms.js'
 
 function textOf(output) {
   if (!Array.isArray(output)) return ''
@@ -161,7 +162,13 @@ export async function resolveSelection(ctx) {
  * reported as-is. The caller always learns which models were spent and why.
  */
 export class Dispatcher {
-  constructor({ ctx, config, log = () => {}, armRun = null, providers = null }) {
+  /**
+   * `armRun` (T3) and `cliRun` (a plain CLI) are injected in specs so a routing
+   * decision can be asserted without starting a coding agent; `cliRoute` is
+   * injected for the same reason, because probing for `codex.EXE` on the test
+   * machine would make the assertion depend on what is installed.
+   */
+  constructor({ ctx, config, log = () => {}, armRun = null, providers = null, cliRun = null, cliRouteFor = null }) {
     this.ctx = ctx
     this.config = config
     this.log = log
@@ -169,6 +176,8 @@ export class Dispatcher {
     // attempt is recorded must not depend on whether this machine's gateway is
     // solvent today.
     this.armRun = armRun ?? runViaT3
+    this.cliRun = cliRun ?? runViaCli
+    this.cliRouteFor = cliRouteFor ?? cliRoute
     this.providers = providers ?? readProviders
     this.parentSessionId = null
     this.owned = null
@@ -271,21 +280,24 @@ export class Dispatcher {
       this.log(`${label}: ${arm} not routable (${route.reason}); the loop's own child runs it`)
       return null
     }
-    // Two transports, one seam: T3 starts the harnesses it publishes a provider
-    // for, and an arm with no provider (Gemini CLI) is started directly. The
-    // record says which one ran, because "codex" and "gcli" differ in who owns
-    // the sandbox and the credentials.
-    const transport = route.transport === 'cli' ? 'cli' : 't3'
+    // Two transports, one seam, and the default is the one with fewer moving
+    // parts: a plain CLI, which needs only a binary and the gateway. T3 is
+    // opt-in (`armTransport: 't3'`), because it adds a settings file, a project
+    // registry and a provider catalog -- three things that have each broken a
+    // run -- while adding nothing a `spawn` does not already do.
+    const pref = this.config?.session?.dispatch?.armTransport === 't3' ? 't3' : 'cli'
+    const cli = pref === 'cli' ? this.cliRouteFor(arm, { env: process.env, home: homedir() }) : null
+    const useCli = Boolean(cli?.routable)
+    const transport = useCli ? 'cli' : 't3'
     const picked = pickAdvertisedModel(route.models, model, { fallbacks: modelFallbacks })
     this.log(
       transport === 'cli'
         ? `${label}: ${arm} -> CLI on ${picked.model}${picked.adjusted ? ` (${picked.reason})` : ''}`
         : `${label}: ${arm} -> T3 ${route.provider} on ${picked.model}${picked.adjusted ? ` (${picked.reason})` : ''}`,
     )
-    const run =
-      transport === 'cli'
-        ? await runViaCli({ cwd, prompt, arm, model: picked.model, timeoutMs })
-        : await this.armRun({ cwd, prompt, provider: route.provider, model: picked.model, timeoutMs })
+    const run = useCli
+      ? await this.cliRun({ cwd, prompt, arm, model: picked.model, timeoutMs })
+      : await this.armRun({ cwd, prompt, provider: route.provider, model: picked.model, timeoutMs })
     this.armNote = {
       arm,
       routable: true,
@@ -313,6 +325,7 @@ export class Dispatcher {
       // unknown rather than zero: a zero here would claim the attempt was free.
       armRan: {
         arm,
+        transport,
         provider: route.provider,
         model: picked.model,
         adjusted: picked.adjusted,

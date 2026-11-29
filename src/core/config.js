@@ -161,6 +161,14 @@ export const DEFAULT_CONFIG = {
       // provider). Off stays the default because executing another agent spends
       // another account's quota and the loop cannot meter it.
       armExecution: 'off',
+      // Which transport actually starts the arm when one is executed.
+      //
+      // `cli` spawns the harness binary directly (Codex CLI, Claude Code,
+      // Gemini CLI) with the gateway as its endpoint: one binary, one argv,
+      // no settings file to corrupt and no project registry to register in.
+      // `t3` hands the run to T3 Code, which adds thread storage, a provider
+      // catalog and resume-on-the-UI, and adds three failure modes with them.
+      armTransport: 'cli',
       // Which model a role asks for, and which group that name resolves through.
       //
       // A role states an *intent* (`premium`, `free`), never a vendor: the group
