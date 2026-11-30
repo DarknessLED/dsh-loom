@@ -63,13 +63,31 @@ function cleanGroups(value) {
 }
 
 /**
- * @returns {{harnesses: string[]|null, groups: string[]|null, modelPlan: string|null,
+ * The individual models a page has allowed, as slugs.
+ *
+ * `null` means "never said": the install may use every model it declares. An
+ * empty array is the same as saying nothing, for the same reason an empty
+ * harness list is: it would forbid every model, which deletes the plan instead
+ * of narrowing it.
+ */
+function cleanModels(value) {
+  if (!Array.isArray(value)) return null
+  const named = value
+    .filter((item) => typeof item === 'string' && item.trim())
+    .map((item) => item.trim())
+  if (!named.length) return null
+  return [...new Set(named)]
+}
+
+/**
+ * @returns {{harnesses: string[]|null, groups: string[]|null, models: string[]|null, modelPlan: string|null,
  *   at: number|null, by: string, reason: string|null, valid: boolean}}
  */
 export function readAutoSettings(home) {
   const blank = {
     harnesses: null,
     groups: null,
+    models: null,
     modelPlan: null,
     at: null,
     by: 'config',
@@ -83,11 +101,13 @@ export function readAutoSettings(home) {
     if (!raw || typeof raw !== 'object') return { ...blank, reason: 'unreadable', valid: false }
     const harnesses = cleanHarnesses(raw.harnesses)
     const groups = cleanGroups(raw.groups)
+    const models = cleanModels(raw.models)
     const plan = raw.modelPlan === null || raw.modelPlan === undefined ? null : raw.modelPlan
     const modelPlan = MODEL_PLANS.includes(plan) ? plan : null
     return {
       harnesses,
       groups,
+      models,
       modelPlan,
       at: Number.isFinite(raw.at) ? raw.at : null,
       by: typeof raw.by === 'string' ? raw.by : 'human',
@@ -127,8 +147,8 @@ export function toggleHarness(current, arm, on) {
 export function writeAutoSettings(home, patch, { by = 'human', reason = null, now = Date.now() } = {}) {
   const incoming = patch && typeof patch === 'object' ? patch : {}
   for (const key of Object.keys(incoming)) {
-    if (!['harnesses', 'groups', 'modelPlan'].includes(key)) {
-      throw new Error(`unknown auto setting: ${key} (known: harnesses, groups, modelPlan)`)
+    if (!['harnesses', 'groups', 'models', 'modelPlan'].includes(key)) {
+      throw new Error(`unknown auto setting: ${key} (known: harnesses, groups, models, modelPlan)`)
     }
   }
   if ('harnesses' in incoming) {
@@ -141,6 +161,9 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
     const unknown = incoming.groups.filter((item) => typeof item !== 'string' || !GROUP_NAMES.includes(item))
     if (unknown.length) throw new Error(`unknown group(s): ${unknown.join(', ')} (known: ${GROUP_NAMES.join(', ')})`)
   }
+  if ('models' in incoming) {
+    if (!Array.isArray(incoming.models)) throw new Error('auto setting "models" must be an array')
+  }
   if ('modelPlan' in incoming && !MODEL_PLANS.includes(incoming.modelPlan)) {
     throw new Error(`modelPlan must be one of premium, balanced, free or null, got ${String(incoming.modelPlan)}`)
   }
@@ -148,6 +171,7 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
   const next = {
     harnesses: prior.harnesses ?? ['dsh'],
     groups: prior.groups ?? null,
+    models: prior.models ?? null,
     modelPlan: prior.modelPlan ?? null,
     at: now,
     by,
@@ -155,6 +179,7 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
   }
   if ('harnesses' in incoming) next.harnesses = cleanHarnesses(incoming.harnesses) ?? next.harnesses
   if ('groups' in incoming) next.groups = cleanGroups(incoming.groups)
+  if ('models' in incoming) next.models = cleanModels(incoming.models)
   if ('modelPlan' in incoming) next.modelPlan = incoming.modelPlan
   ensureDir(home)
   writeJsonAtomic(autoPath(home), next)
@@ -163,7 +188,7 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
     by,
     reason: reason ?? null,
     patch: Object.fromEntries(Object.keys(incoming).map((key) => [key, incoming[key] ?? null])),
-    state: { harnesses: next.harnesses, groups: next.groups, modelPlan: next.modelPlan },
+    state: { harnesses: next.harnesses, groups: next.groups, models: next.models, modelPlan: next.modelPlan },
   })
   return next
 }
@@ -182,6 +207,10 @@ export function applyAutoSettings(config, auto) {
   const harnesses = auto.harnesses ?? dispatch.harnesses
   const plan = auto.modelPlan ?? dispatch.models?.plan ?? null
   const groups = narrowGroups(dispatch.models?.groups, auto.groups)
+  // Which concrete models are allowed. Unlike `groups` this is not a narrowing
+  // of a table the install already knows: it is the page's own list, and a role
+  // that asks for something outside it has to fall through (see `modelChoiceFor`).
+  const allowed = Array.isArray(auto.models) && auto.models.length ? [...new Set(auto.models)] : null
   // Compare by value, not by array identity: the file always hands back a fresh
   // array, so an identity check would report a change on every round.
   const current = Array.isArray(dispatch.harnesses) ? dispatch.harnesses : null
@@ -194,7 +223,13 @@ export function applyAutoSettings(config, auto) {
   // "unchanged" test is "no narrowing asked for", not a comparison of tables:
   // comparing a fresh table by identity reported a change on every round.
   const sameGroups = groups === null
-  if (sameHarnesses && sameGroups && plan === (dispatch.models?.plan ?? null)) return config
+  const priorAllowed = Array.isArray(dispatch.models?.allowed) ? dispatch.models.allowed : null
+  const sameModels =
+    allowed === null ||
+    (priorAllowed !== null &&
+      priorAllowed.length === allowed.length &&
+      priorAllowed.every((item, index) => item === allowed[index]))
+  if (sameHarnesses && sameGroups && sameModels && plan === (dispatch.models?.plan ?? null)) return config
   return {
     ...config,
     session: {
@@ -202,7 +237,7 @@ export function applyAutoSettings(config, auto) {
       dispatch: {
         ...dispatch,
         harnesses,
-        models: { ...dispatch.models, plan, ...(groups ? { groups } : {}) },
+        models: { ...dispatch.models, plan, ...(groups ? { groups } : {}), ...(allowed ? { allowed } : {}) },
       },
     },
   }

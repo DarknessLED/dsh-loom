@@ -8,13 +8,14 @@
 // through instead of handing the gateway a group's name as a model slug.
 //   node tests/self58/the-auto-page-changes-the-round.test.mjs
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { ok, done } from '../chaos/fixture.mjs'
 import { MODEL_GROUPS, modelChoiceFor, modelFor } from '../../src/dispatch/stage-plan.js'
 import { readAutoSettings, writeAutoSettings } from '../../src/dispatch/auto-settings.js'
+import { parseModelCatalog, readModelCatalog } from '../../src/dispatch/model-catalog.js'
 import { roundConfigWithSettings } from '../../src/core/settings.js'
 
 const baseConfig = () => ({
@@ -81,18 +82,71 @@ const home = mkdtempSync(join(tmpdir(), 'loom-auto-'))
   ok('the harness whitelist reaches the round, with dsh kept')
 }
 
-// 6. The page's two write paths exist: a group chip posts `action: 'group'`, and
-//    the route handles it by replacing the whole list (two tabs cannot merge into
-//    a state neither showed).
+// 6. The page's write paths exist: a harness row posts `action: 'harness'`, a
+//    model row posts `action: 'model'`, and the route handles both by replacing
+//    the whole list (two tabs cannot merge into a state neither showed).
 {
   const client = readFileSync(new URL('../../client/index.js', import.meta.url), 'utf8')
-  assert.match(client, /action: 'group'/, 'the group chip posts its own action')
+  assert.match(client, /action: 'harness'/, 'the harness row posts its own action')
+  assert.match(client, /action: 'model'/, 'the model row posts its own action')
   assert.match(client, /'conversation\.view'/, 'and the page itself is a conversation tab')
   const api = readFileSync(new URL('../../src/panel/api.js', import.meta.url), 'utf8')
   assert.match(api, /action === 'group'/, 'the route knows that action')
   assert.match(api, /allGroups/, 'and the payload lists every group, including the off ones')
+  assert.match(api, /ALL_GROUPS|MODEL_GROUPS/, 'groups stay in the payload for the roles that name one')
   assert.match(api, /harnessInfo/, 'and whether each harness is on this disk')
+  assert.match(api, /action === 'model'/, 'the model row posts its own action')
+  assert.match(api, /catalog:/, 'and the payload carries the install\'s model catalog')
+  assert.match(api, /catalogError/, 'with the reason when the catalog cannot be read')
   ok('the page can write the preferences it shows')
+}
+
+// 7. The model column is a list of models, not only of routing groups. A model
+//    chosen there is what the role runs on: the group label would route nothing.
+{
+  writeAutoSettings(home, { models: ['opencode-go/hungerg-free'] })
+  const config = roundConfigWithSettings(baseConfig(), home)
+  assert.deepEqual(config.session.dispatch.models.allowed, ['opencode-go/hungerg-free'], 'the allow-list reaches the round')
+  assert.equal(modelChoiceFor('implement', config), 'opencode-go/hungerg-free', 'a role takes the allowed model')
+  assert.equal(modelFor('implement', config), 'opencode-go/hungerg-free', 'and it is handed over as a slug, not as a group name')
+  ok('a model allowed on the page is the model the role runs on')
+}
+
+// 8. The catalog is the install's own settings file, read without a YAML
+//    dependency: provider blocks, `- id:` entries, and the display name when one
+//    is declared. An unreadable file reports why instead of looking empty.
+{
+  const text = [
+    'llm-pi-ai:',
+    '  providers:',
+    '    magpie:',
+    '      displayName: Magpie',
+    '      models:',
+    '        - id: auto/deepseek-v4.1-flash',
+    '          name: DeepSeek v4.1 Flash',
+    '    opencode-go:',
+    '      models:',
+    '        - id: opencode-go/hungerg-free',
+    '          name: hungerg-free',
+    'unrelated:',
+    '  - id: not/a/provider/model',
+  ].join('\n')
+  const parsed = parseModelCatalog(text)
+  assert.deepEqual(parsed.map((entry) => entry.slug).sort(), ['auto/deepseek-v4.1-flash', 'opencode-go/hungerg-free'], 'only provider-declared models are catalogued')
+  assert.equal(parsed.find((entry) => entry.slug === 'auto/deepseek-v4.1-flash').provider, 'Magpie')
+  assert.equal(parsed.some((entry) => entry.slug === 'not/a/provider/model'), false, 'an id outside a provider\'s models block is not catalogued')
+  const dir = mkdtempSync(join(tmpdir(), 'loom-catalog-'))
+  const file = join(dir, '.dsh', 'settings.yaml')
+  mkdirSync(join(dir, '.dsh'), { recursive: true })
+  writeFileSync(file, text, 'utf8')
+  const read = readModelCatalog({ home: dir })
+  assert.equal(read.error, null)
+  assert.equal(read.models.length, 2)
+  const missing = readModelCatalog({ home: join(dir, 'nowhere') })
+  assert.ok(missing.error, 'a missing file says so')
+  assert.deepEqual(missing.models, [])
+  rmSync(dir, { recursive: true, force: true })
+  ok('the catalog is read from the settings file, and its absence is explained')
 }
 
 rmSync(home, { recursive: true, force: true })

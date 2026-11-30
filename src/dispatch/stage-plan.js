@@ -259,9 +259,22 @@ export function modelChoiceFor(stage, config) {
       .filter(([name]) => !offered.includes(name))
       .map(([, slug]) => slug),
   )
+  // The page can also allow a set of concrete models -- not only the gateway's
+  // routing groups. A role whose preference is not in that list has to fall
+  // through, exactly like a switched-off group: sending the gateway a slug the
+  // person removed is the failure this check exists to prevent.
+  const allowed = Array.isArray(models?.allowed) && models.allowed.length ? new Set(models.allowed) : null
+  const slugOf = (name) => {
+    if (Object.prototype.hasOwnProperty.call(MODEL_GROUPS, name) && Object.prototype.hasOwnProperty.call(table, name)) {
+      return table[name]
+    }
+    if (Object.prototype.hasOwnProperty.call(table, name)) return table[name]
+    return name
+  }
   const usable = (choice) => {
     if (typeof choice !== 'string' || !choice.trim()) return false
     const name = choice.trim()
+    if (allowed && !allowed.has(String(slugOf(name)))) return false
     // A group name is usable only while the page still offers that group. The
     // gateway would take "premium" as a model slug and answer with an unknown
     // model, which reads as a transport failure rather than a switched-off
@@ -285,6 +298,10 @@ export function modelChoiceFor(stage, config) {
   // for writing, the free one for checking", because that is what the role means.
   const named = [perRole[canonical], perStage[canonical], ROLE_MODEL_GROUPS[canonical], models?.default].find(usable)
   if (named) return named.trim()
+  // Everything the role asked for is outside the page's list. Take the first
+  // model the page allows: a slug the gateway knows is more useful than the word
+  // "premium" arriving as a model name.
+  if (allowed) return [...allowed][0]
   // Nothing the role wanted survived the page's switches. The plan still has to
   // hand the transport something it can route, so it takes the first group this
   // install offers -- deterministic, visible in the same payload, and better

@@ -71,7 +71,7 @@ const source = readFileSync(new URL('../../client/index.js', import.meta.url), '
   assert.match(body, /width: '32px'/, 'the track is the size the reasoning slider draws at')
   assert.match(body, /height: '18px'/, 'and the same height, so the two rows line up')
   assert.match(body, /transform: on \? 'translateX\(14px\)' : 'translateX\(0\)'/, 'the knob moves to the side it is on')
-  assert.match(body, /cubic-bezier\(\.2,\.8,\.2,1\)/, 'and arrives with the host easing instead of blinking')
+  assert.match(body, /cubic-bezier\(\.34,1\.28,\.64,1\)/, 'and arrives on an easing curve that overshoots and settles instead of blinking')
   assert.match(body, /var\(--dsw-alias-brand-primary, #4D6BFE\)/, 'on is the host brand accent, with a fallback')
   ok('the state is a knob that slides, and on is the host blue')
 }

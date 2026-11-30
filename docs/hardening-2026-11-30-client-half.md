@@ -184,3 +184,50 @@ the identical wait.
 `tests/self58/the-composer-has-two-pills.test.mjs` grew two checks for the two
 properties that make it feel immediate: the optimistic write exists, and the
 re-read exists.
+
+## The 编排 tab is a route, and the model column is the install's catalog
+
+Two complaints, one shape: the tab listed facts but did not show the thing it
+exists for -- that a role's work leaves the loop, crosses the gateway, and comes
+back as a specific model.
+
+The top half is now that route, drawn the way magpie draws its own: the plan on
+the left (`spec-superflow` or the measured table), a connector, the gateway in
+the middle (`magpie · 127.0.0.1:3425`), and one row per role on the right. A row
+names the harness, an arrow, and the model slug it would actually run on -- with
+the routing group as a small caption, because "premium" is a label for a
+decision, not the thing the gateway is asked for. Hovering a row shows the reason
+the harness was picked and the note explaining any fallback.
+
+The bottom half is the settings half, in the shape ccgui's CLI page uses:
+harnesses on the left (each with installed / not-installed next to its switch,
+`dsh` locked on), models on the right, grouped by the provider that declares
+them. The model list is **the install's own catalog**, not the gateway's three
+routing groups: `~/.dsh/settings.yaml` declares seventeen models across three
+providers, and a person choosing "which models may Auto use" means those
+seventeen. `src/dispatch/model-catalog.js` reads that file without a YAML
+dependency, and the round folds the result into
+`config.session.dispatch.models.allowed`, so a model switched off here does not
+appear in the next attempt -- the same defect the group list had, in a new
+column.
+
+Two smaller things worth recording:
+
+- The knob's easing is one curve for the whole travel,
+  `cubic-bezier(.34,1.28,.64,1)`: it overshoots by about a pixel and settles. The
+  previous `(.2,.8,.2,1)` was correct but read as "delayed" next to the host's
+  own switches, which overshoot slightly.
+- The catalog parser only accepts `- id:` entries **inside** a provider's
+  `models:` block, and dedupes by slug. An id outside such a block names no
+  provider, so it would produce a model the gateway has no address for; inventing
+  one is worse than a short list.
+
+`tests/self58/the-auto-page-changes-the-round.test.mjs` grew three checks: an
+allowed model is what the role runs on, the catalog is read from the settings
+file, and a missing file reports why instead of looking empty.
+`tests/self58/the-auto-page-renders-before-it-has-data.test.mjs` grew checks for
+the gateway node and for a catalog model appearing in the right-hand column.
+
+What this still does not prove: the layout has been checked by a micro-renderer
+and by the spec suite, not in a browser, so container width and scroll behaviour
+on the host's `conversation.view` surface are still assumptions.

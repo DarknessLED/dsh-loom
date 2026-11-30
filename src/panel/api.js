@@ -12,6 +12,7 @@ import { compareResearchArms, compareResearchFleet } from '../loop/research-tria
 import { ARMS, MODEL_GROUPS, STAGES, allowedHarnesses, modelFor, modelGroupFor, routingTable } from '../dispatch/stage-plan.js'
 import { autoConfig, toggleHarness, writeAutoSettings } from '../dispatch/auto-settings.js'
 import { ARM_NAMES, cliRoute } from '../dispatch/arms.js'
+import { orderedCatalog, readModelCatalog } from '../dispatch/model-catalog.js'
 import { panelRoute } from './route.js'
 
 /**
@@ -423,6 +424,9 @@ export function panelState({ runtime, config } = {}) {
   } catch {
     auto = { config, auto: readAutoPreference(runtime) }
   }
+  // Read once per payload: the catalog feeds the model column, and its error
+  // explains an empty column instead of leaving it blank.
+  const catalogRead = readModelCatalog({ home: dshHome(runtime) })
   return {
     campaigns: rows,
     // The read/do trial across campaigns. Its `caveat` travels with the number:
@@ -469,8 +473,16 @@ export function panelState({ runtime, config } = {}) {
       saved: {
         harnesses: auto.auto?.harnesses ?? null,
         groups: auto.auto?.groups ?? null,
+        models: auto.auto?.models ?? null,
         modelPlan: auto.auto?.modelPlan ?? null,
       },
+      // Every model this install declares, not only the gateway's routing
+      // groups. The page's right-hand column is a choice over these; a catalog
+      // that only listed the groups could not answer "may Auto use this model".
+      catalog: orderedCatalog(catalogRead.models),
+      // An empty right-hand column and a settings file we could not parse look
+      // the same on screen, so the page says which one happened.
+      catalogError: catalogRead.error ?? null,
       // Every group the gateway can route to, including the ones the page has
       // switched off: a page that only lists what is already on cannot show a
       // person what they turned off.
@@ -497,6 +509,19 @@ export function panelState({ runtime, config } = {}) {
     lean: lean ? { available: lean.available === true, versions: lean.versions ?? null } : null,
     now,
   }
+}
+
+/**
+ * The `.dsh` directory the host's settings live in, from the loop's own home.
+ *
+ * `runtime.home` is `<dsh>/loom`; the model declarations sit one level up. A
+ * runtime without a home (a test) answers null and the catalog reports "could
+ * not be read" rather than inventing a path.
+ */
+function dshHome(runtime) {
+  const home = runtime?.home
+  if (typeof home !== 'string' || !home) return null
+  return home.replace(/[\\/]loom$/, '') || home
 }
 
 /** The saved Auto preferences, or the defaults when there is no home to read. */
@@ -552,6 +577,21 @@ export function panelAction({ runtime, config }, body) {
     const on = body.enabled === true || body.on === true
     const next = toggleHarness(current, arm, on)
     writeAutoSettings(runtime.home, { harnesses: next }, { by: 'human:panel', reason: body.reason ?? null })
+    return { ok: true, auto: panelState({ runtime, config }).auto }
+  }
+  if (action === 'model') {
+    // Same replace-the-whole-list rule as the groups: two tabs must not merge
+    // into a state neither of them showed. The list is slugs, because a slug is
+    // what the transport hands the gateway.
+    const saved = readAutoPreference(runtime).models
+    const current = Array.isArray(saved)
+      ? saved
+      : orderedCatalog(readModelCatalog({ home: dshHome(runtime) }).models).map((entry) => entry.slug)
+    const slug = String(body.model ?? '')
+    if (!slug) throw new Error('model is required')
+    const on = body.enabled === true || body.on === true
+    const next = on ? [...new Set([...current, slug])] : current.filter((item) => item !== slug)
+    writeAutoSettings(runtime.home, { models: next }, { by: 'human:panel', reason: body.reason ?? null })
     return { ok: true, auto: panelState({ runtime, config }).auto }
   }
   if (action === 'group') {

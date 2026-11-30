@@ -31,12 +31,17 @@ const PAYLOAD = {
   },
   auto: {
     enabled: true,
-    roles: [{ role: 'implement', harness: 'codex', group: 'premium', measuredArm: 'codex', why: 'edits' }],
+    roles: [{ role: 'implement', harness: 'codex', group: 'premium', model: 'auto/deepseek-v4.1-flash', measuredArm: 'codex', why: 'edits' }],
     harnesses: ['dsh', 'codex'],
     allHarnesses: ['dsh', 'codex'],
     harnessInfo: { dsh: { routable: true }, codex: { routable: true } },
     allGroups: { premium: 'auto/deepseek-v4.1-flash' },
-    saved: { harnesses: null, groups: ['premium'], modelPlan: null },
+    catalog: [
+      { slug: 'auto/deepseek-v4.1-flash', name: 'DeepSeek v4.1 Flash', provider: 'magpie' },
+      { slug: 'opencode-go/hungerg-free', name: 'hungerg-free', provider: 'opencode-go' },
+    ],
+    catalogError: null,
+    saved: { harnesses: null, groups: ['premium'], models: null, modelPlan: null },
     planSource: 'static',
   },
 }
@@ -193,11 +198,14 @@ async function renderSeat(harness, slot, rounds = 12) {
   const harness = makeHarness(async () => ({ ok: true, json: async () => PAYLOAD }))
   const text = await renderSeat(harness, 'conversation.view')
   assert.match(text, /编排/, 'the page names itself')
-  assert.match(text, /开局先规划/, 'the plan section renders')
+  assert.match(text, /网关/, 'the gateway sits between the plan and the roles')
+  assert.match(text, /magpie/, 'the gateway is named')
   assert.match(text, /implement/, 'the role row renders')
-  assert.match(text, /可用 harness/, 'the harness section renders')
-  assert.match(text, /可用模型/, 'the model section renders')
+  assert.match(text, /auto\/deepseek-v4\.1-flash/, 'the role row names the model it would run on')
+  assert.match(text, /可用的 CLI/, 'the harness column renders')
+  assert.match(text, /可用的模型/, 'the model column renders')
   assert.match(text, /codex/, 'the allowed harness is named')
+  assert.match(text, /opencode-go/, 'the catalog is offered, not only the routing groups')
   assert.doesNotMatch(text, /undefined|NaN|\[object Object\]/, 'nothing leaks a raw value into the page')
   ok('the 编排 view renders its sections once the route answers')
 }
