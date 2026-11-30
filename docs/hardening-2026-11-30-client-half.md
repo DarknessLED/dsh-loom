@@ -97,6 +97,26 @@ names *other client entries*, and the one entry this repository carried
 (`@deepseek-ai/dsh-client-ui-slots`) is not a client entry at all. It is
 removed; the only declaration that matters to the loader is the export above.
 
+## A registered value is a renderer, not a component
+
+Fixing the injection form was not enough: the two pills appeared and every other
+seat stayed blank. The slot service calls the registered callback on every
+render and puts the return value into the tree, so the second argument must be a
+function that *returns an element*. This bundle passed component functions
+(`() => PanelView`, `() => function Icon() {…}`). React received a function where
+it expected an element and rendered nothing.
+
+The same host's working third-party half shows the shape
+(`dshmarket/client/client.js`, `slots.register({ name: 'main', … }, () => react.createElement('div', …))`
+and `sidebar.panellist` as `(owner = {}) => react.createElement(Logo, { size: owner.size ?? 16 })`).
+Every seat here now registers `(owner) => make(owner)`; the sidebar entry reads
+`owner.size`, and a throw inside one render returns `null` for that seat only.
+
+The spec that would have caught it is `every seat is a renderer that returns an
+element`: it calls each render callback and asserts the result is an element
+object whose `type` is a function, and that the panellist glyph receives
+`{ size }`. It fails on the previous bundle.
+
 ## After a plugin reload the page still runs the old bundle
 
 `~/.dsh/unlag-reload.log` is explicit: `plugin reload is manual: ask the user to

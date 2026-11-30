@@ -140,19 +140,43 @@ function mount(transform = (text) => text, reactImpl = react) {
   ok('a generator callback returns without throwing and registers nothing')
 }
 
-// 4. One broken component costs one seat, not all four. This is the shape that
-//    hid the empty page for days: every view was built up front, so an older
+// 4. One broken view costs one seat's *output*, not the other three. This is the
+//    shape that hid the empty page for days: every view was built up front, so a
 //    host React without `useRef` unmounted the composer switches too, and the
-//    only trace was a single line on a console nobody reads.
+//    only trace was a single line on a console nobody reads. A renderer is now
+//    called by the host per render, so the failing one returns null and the
+//    others still produce their element.
 {
   const older = { ...react, useRef: undefined }
   const { seats } = mount((text) => text, older)
   assert.deepEqual(
     seats.map((seat) => seat.name),
-    ['conversation.input.left', 'main', 'sidebar.panellist'],
-    'the header chip fails alone; the switches, the panel and the sidebar entry stay mounted',
+    ['conversation.input.left', 'main', 'conversation.session.header.utilities', 'sidebar.panellist'],
+    'every seat still registers: registration no longer builds the view',
   )
-  ok('a throwing component costs its own seat and no other')
+  const header = seats[2].render({})
+  assert.equal(header, null, 'the header chip that needs useRef renders nothing instead of throwing')
+  assert.ok(seats[0].render({}), 'the composer switches still render')
+  assert.ok(seats[3].render({ size: 18 }), 'the sidebar glyph still renders at the size its owner asks for')
+  ok('a throwing view costs its own output and no other seat')
+}
+
+// 5. A seat hands the host a renderer that returns an element, never a component
+//    function. `register(spec, PanelView)` reads as "here is the panel" but the
+//    host calls the value with the owner's props and renders what comes back --
+//    a function comes back, so the panel and the sidebar glyph stayed blank
+//    while the composer switches (which already returned an element) worked.
+{
+  const { seats } = mount()
+  for (const seat of seats) {
+    assert.equal(typeof seat.render, 'function', `${seat.name} registers a renderer`)
+  }
+  const panel = seats[1].render({})
+  assert.equal(typeof panel, 'object', 'the main panel renderer returns an element, not a component')
+  assert.equal(typeof panel.type, 'function', 'and that element still mounts the panel component')
+  const glyph = seats[3].render({ size: 18 })
+  assert.equal(glyph.props.size, 18, 'the sidebar glyph takes its size from the owner that renders it')
+  ok('every seat is a renderer that returns an element')
 }
 
 done()

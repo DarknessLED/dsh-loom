@@ -4107,6 +4107,30 @@ window.__ModuleLoader__.load({
       )
     }
 
+    // The sidebar row's glyph. It is a component (not a plain function) so the
+    // factory that renders `sidebar.panellist` can hand it `{ size }` and let
+    // React call it inside the owner's tree.
+    function Icon(props) {
+      var react = props.react
+      var size = typeof props.size === 'number' ? props.size : 16
+      return react.createElement(
+        'svg',
+        {
+          width: size,
+          height: size,
+          viewBox: '0 0 16 16',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.4,
+          'aria-hidden': 'true',
+        },
+        react.createElement('path', { d: 'M3 3.2h10M3 3.2v4.2h3.6M3 7.4v4.2h3.6M10.4 3.2v4.2h2.6' }),
+        react.createElement('circle', { cx: 2.6, cy: 12.8, r: 1.1 }),
+        react.createElement('circle', { cx: 2.6, cy: 8.6, r: 1.1 }),
+        react.createElement('path', { d: 'M6.6 12.1h6.6M6.6 8h6.6' }),
+      )
+    }
+
     function apply(ctx) {
       // A dynamic Client half runs inside the host's own loader: anything it
       // throws disappears into a console nobody reads. Wrap the whole mount so
@@ -4168,11 +4192,24 @@ window.__ModuleLoader__.load({
         // that seat and not the other three. Building all four up front meant a
         // single missing hook unmounted every switch -- and `apply`'s catch-all
         // then reported nothing but one line.
+        // A seat's value is a *renderer*, not a component: the host calls it with
+        // the owner's props (a sidebar entry receives `{ size }`) and renders the
+        // element it returns. Handing the host a component function instead is
+        // what left the sidebar icon and the main panel registered but blank --
+        // the composer switches looked fine only because `Pills(react)` already
+        // returns an element.
         function seat(slot, spec, make) {
           try {
             slots.inject(slot, () => {
               try {
-                return slots.register(spec, make())
+                return slots.register(spec, (owner) => {
+                  try {
+                    return make(owner)
+                  } catch (error) {
+                    console.error('[loom] ' + slot + ' render failed: ' + (error && error.stack ? error.stack : error))
+                    return null
+                  }
+                })
               } catch (error) {
                 console.error('[loom] ' + slot + ' failed: ' + (error && error.stack ? error.stack : error))
                 return undefined
@@ -4190,7 +4227,7 @@ window.__ModuleLoader__.load({
           { name: 'conversation.input.left', id: 'dsh-loom-pills', order: 40, label: () => 'RSI / Auto' },
           () => Pills(react),
         )
-        seat('main', { name: 'main', key: PANEL_KEY }, () => PanelView)
+        seat('main', { name: 'main', key: PANEL_KEY }, () => react.createElement(PanelView))
         // The header's chip: a third way in, for a window too narrow to keep the
         // sidebar open. `order` keeps it after the host's own header controls.
         seat(
@@ -4201,25 +4238,9 @@ window.__ModuleLoader__.load({
         seat(
           'sidebar.panellist',
           { name: 'sidebar.panellist', id: PANEL_KEY, order: 24, label: () => 'RSI' },
-          () => function Icon(props) {
-            var size = typeof props.size === 'number' ? props.size : 16
-            return react.createElement(
-              'svg',
-              {
-                width: size,
-                height: size,
-                viewBox: '0 0 16 16',
-                fill: 'none',
-                stroke: 'currentColor',
-                strokeWidth: 1.4,
-                'aria-hidden': 'true',
-              },
-              react.createElement('path', { d: 'M3 3.2h10M3 3.2v4.2h3.6M3 7.4v4.2h3.6M10.4 3.2v4.2h2.6' }),
-              react.createElement('circle', { cx: 2.6, cy: 12.8, r: 1.1 }),
-              react.createElement('circle', { cx: 2.6, cy: 8.6, r: 1.1 }),
-              react.createElement('circle', { cx: 2.6, cy: 4.2, r: 0 }),
-              react.createElement('path', { d: 'M6.6 12.1h6.6M6.6 8h6.6' }),
-            )
+          (owner) => {
+            var size = owner && typeof owner.size === 'number' ? owner.size : 16
+            return react.createElement(Icon, { size: size, react: react })
           },
         )
       }
