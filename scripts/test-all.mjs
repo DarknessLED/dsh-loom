@@ -527,6 +527,10 @@ const standing = [
   // a role pointing at a switched-off group has to fall through, not send the
   // group's name to the gateway as a model.
   'tests/self58/the-auto-page-changes-the-round.test.mjs',
+  // The 编排 tab opened blank: the view read auto.models while the state
+  // route had not answered yet, threw, and the seat wrapper turned that into
+  // an empty panel. A view that has not loaded says so.
+  'tests/self58/the-auto-page-renders-before-it-has-data.test.mjs',
   // The board page is the surface the host renders itself: the composer
   // switches live in a client bundle this host never boots.
   'tests/self59/the-board-page-is-served-by-the-host.test.mjs',

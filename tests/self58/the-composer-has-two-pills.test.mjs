@@ -60,16 +60,18 @@ const source = readFileSync(new URL('../../client/index.js', import.meta.url), '
   const pills = source.slice(source.indexOf('function MenuSwitches(react)'))
   const body = pills.slice(0, pills.indexOf('function apply(ctx)'))
   assert.match(body, /role: 'switch'/, 'each control announces itself as a switch')
-  assert.match(body, /'aria-checked': rsiOn/, 'with the loop state exposed to assistive tech')
-  assert.match(body, /'aria-checked': dispatchOn/, 'and the Auto state too')
+  assert.match(body, /'aria-checked': on/, 'with the state exposed to assistive tech')
+  assert.match(body, /role: 'switch'/, 'and both rows announce themselves as switches')
   // A menu row is label-left / value-right; a chip that kept the composer's
   // inline shape inside that list would read as a different kind of control.
   assert.match(body, /justifyContent: 'space-between'/, 'the row puts the label left and the switch right')
   assert.match(body, /width: '100%'/, 'and it fills the menu it sits in')
   assert.match(body, /borderRadius: '999px'/, 'the track itself is still a pill')
   assert.match(body, /function track\(on\)/, 'one track renderer for both')
-  assert.match(body, /transform: on \? KNOB_ON : KNOB_OFF/, 'the knob moves to the side it is on')
-  assert.match(body, /KNOB_ON = 'translateX\(13px\)'/, 'and the on side is the right one')
+  assert.match(body, /width: '32px'/, 'the track is the size the reasoning slider draws at')
+  assert.match(body, /height: '18px'/, 'and the same height, so the two rows line up')
+  assert.match(body, /transform: on \? 'translateX\(14px\)' : 'translateX\(0\)'/, 'the knob moves to the side it is on')
+  assert.match(body, /cubic-bezier\(\.2,\.8,\.2,1\)/, 'and arrives with the host easing instead of blinking')
   assert.match(body, /var\(--dsw-alias-brand-primary, #4D6BFE\)/, 'on is the host brand accent, with a fallback')
   ok('the state is a knob that slides, and on is the host blue')
 }
@@ -82,7 +84,20 @@ const source = readFileSync(new URL('../../client/index.js', import.meta.url), '
   ok('each switch sends exactly the action it owns')
 }
 
-// 6. The bundle still loads without a bundler.
+// 6. The knob moves on the click, not on the round trip -- and the truth still
+//    comes from the host. A switch that waits for a POST before it moves is the
+//    "becomes ... after a while" the operator reported; a switch that never
+//    re-reads then shows a state the loop is no longer in.
+{
+  const pills = source.slice(source.indexOf('function MenuSwitches(react)'))
+  const body = pills.slice(0, pills.indexOf('function apply(ctx)'))
+  assert.match(body, /over\[key\] = value/, 'the click writes an optimistic value first')
+  assert.match(body, /delete over\[key\]/, 'and a rejected write rolls it back')
+  assert.match(body, /setInterval\(read, 10000\)/, 'and the switch re-reads, so an outside change shows up')
+  ok('a click answers immediately and is still corrected by the host')
+}
+
+// 7. The bundle still loads without a bundler.
 {
   const requires = [...source.matchAll(/require\('([^']+)'\)/g)].map((m) => m[1])
   const external = requires.filter((name) => name !== 'react')

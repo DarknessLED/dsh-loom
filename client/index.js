@@ -3684,20 +3684,23 @@ window.__ModuleLoader__.load({
       var useEffect = react.useEffect
       var useCallback = react.useCallback
 
-      // A row inside the model menu, not a chip beside it: the host's own
-      // options are label-left / value-right rows, and a control that keeps the
-      // composer's pill shape inside that list reads as a different kind of
-      // thing. Same switch, same state, drawn where it was asked to live.
+      // Two rows inside the model menu, directly under the reasoning control:
+      // label on the left, the same blue slider the reasoning level uses on the
+      // right. A menu row is not a composer pill -- keeping the pill's track and
+      // caption inside this list made the two rows read as a different kind of
+      // control than everything above them.
+      var BRAND = 'var(--dsw-alias-brand-primary, #4D6BFE)'
       var ROW = {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: '10px',
+        gap: '12px',
         width: '100%',
         boxSizing: 'border-box',
-        padding: '6px 8px',
+        minHeight: '34px',
+        padding: '6px 10px',
         border: '0',
-        borderRadius: '6px',
+        borderRadius: '8px',
         background: 'transparent',
         color: 'inherit',
         font: 'inherit',
@@ -3705,28 +3708,13 @@ window.__ModuleLoader__.load({
         lineHeight: '20px',
         textAlign: 'left',
         cursor: 'pointer',
+        transition: 'background 140ms ease',
       }
       var ROW_LEFT = { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: '0' }
-      var ROW_STATE = {
-        display: 'inline-block',
-        fontSize: '12px',
-        lineHeight: '18px',
-        color: 'var(--dsw-alias-text-secondary, rgba(127,127,127,.92))',
-      }
 
-      // A switch, not a badge: a pill track with a knob that slides to the side
-      // it is on, so the state is readable from position before it is read from
-      // colour. On is the host's own brand accent, not one mixed here: the
-      // composer sits inside the host theme, `--dsw-alias-brand-primary` is that
-      // theme's declared accent, and `#4D6BFE` is only the fallback for a host
-      // that does not publish it (the hex is the brand blue the shell's own
-      // marks are drawn in). The panel's `--loom-*` properties are not in scope
-      // outside `loom-root`, which is why this one reads a `--dsw-*` token.
-      var ON_TRACK = 'var(--dsw-alias-brand-primary, #4D6BFE)'
-      var OFF_TRACK = 'rgba(127,127,127,.32)'
-      var KNOB_ON = 'translateX(13px)'
-      var KNOB_OFF = 'translateX(2px)'
-
+      // The track is the host's own accent and easing: 32x18 with a 14px knob
+      // is the size the reasoning slider draws at, and the cubic-bezier is the
+      // one the shell's switches use, so the thumb arrives instead of blinking.
       function track(on) {
         return h(
           'span',
@@ -3737,11 +3725,12 @@ window.__ModuleLoader__.load({
               display: 'inline-block',
               boxSizing: 'border-box',
               position: 'relative',
-              width: '26px',
-              height: '15px',
+              flex: '0 0 auto',
+              width: '32px',
+              height: '18px',
               borderRadius: '999px',
-              background: on ? ON_TRACK : OFF_TRACK,
-              transition: 'background 180ms ease',
+              background: on ? BRAND : 'rgba(127,127,127,.35)',
+              transition: 'background 200ms cubic-bezier(.2,.8,.2,1)',
               verticalAlign: 'middle',
             },
           },
@@ -3752,21 +3741,21 @@ window.__ModuleLoader__.load({
               boxSizing: 'border-box',
               position: 'absolute',
               top: '2px',
-              left: '0',
-              width: '11px',
-              height: '11px',
+              left: '2px',
+              width: '14px',
+              height: '14px',
               borderRadius: '50%',
               background: '#fff',
-              boxShadow: '0 1px 2px rgba(0,0,0,.28)',
-              transform: on ? KNOB_ON : KNOB_OFF,
-              transition: 'transform 180ms ease',
+              boxShadow: '0 1px 2px rgba(0,0,0,.25)',
+              transform: on ? 'translateX(14px)' : 'translateX(0)',
+              transition: 'transform 200ms cubic-bezier(.2,.8,.2,1)',
             },
           }),
         )
       }
 
-      return function ComposerPills() {
-        var s = useState({ loading: true, error: null, data: null, busy: null })
+      return function LoomMenuSwitches() {
+        var s = useState({ loading: true, error: null, data: null, busy: null, over: null })
         var box = s[0]
         var setBox = s[1]
 
@@ -3777,23 +3766,37 @@ window.__ModuleLoader__.load({
               return r.json()
             })
             .then(function (data) {
-              setBox({ loading: false, error: null, data: data, busy: null })
+              // The server's answer replaces the optimistic values; keeping the
+              // override after a confirmed read is how a switch ends up showing
+              // a state the loop is not in.
+              setBox({ loading: false, error: null, data: data, busy: null, over: null })
             })
             .catch(function (err) {
               setBox(function (prev) {
-                return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null }
+                return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null, over: prev.over }
               })
             })
         }, [])
 
         useEffect(function () {
           read()
+          // The loop can be started from the panel or by the ticker; a switch
+          // that only read once would claim "off" until the page reloaded.
+          var timer = setInterval(read, 10000)
+          return function () {
+            clearInterval(timer)
+          }
         }, [read])
 
+        // Optimistic: the knob moves on the click, not on the round trip. The
+        // POST still decides the truth -- a rejected write rolls the knob back
+        // and prints why, rather than leaving a switch that lies until refresh.
         var send = useCallback(
-          function (tag, body) {
+          function (tag, body, key, value) {
             setBox(function (prev) {
-              return { loading: false, error: prev.error, data: prev.data, busy: tag }
+              var over = Object.assign({}, prev.over || {})
+              over[key] = value
+              return { loading: false, error: prev.error, data: prev.data, busy: tag, over: over }
             })
             fetch(ROUTE, {
               method: 'POST',
@@ -3811,7 +3814,9 @@ window.__ModuleLoader__.load({
               })
               .catch(function (err) {
                 setBox(function (prev) {
-                  return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null }
+                  var over = Object.assign({}, prev.over || {})
+                  delete over[key]
+                  return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null, over: over }
                 })
               })
           },
@@ -3819,35 +3824,13 @@ window.__ModuleLoader__.load({
         )
 
         var data = box.data
-        var rsiOn = !!(data && data.rsi && data.rsi.enabled !== false)
-        var dispatchOn = !!(data && data.dispatch && data.dispatch.enabled === true)
+        var over = box.over || {}
+        var rsiOn = typeof over.rsi === 'boolean' ? over.rsi : !!(data && data.rsi && data.rsi.enabled !== false)
+        var dispatchOn = typeof over.auto === 'boolean' ? over.auto : !!(data && data.dispatch && data.dispatch.enabled === true)
         var stages = data && data.dispatch && Array.isArray(data.dispatch.stages) ? data.dispatch.stages : []
         var arms = data && data.dispatch && data.dispatch.arms ? data.dispatch.arms : null
-        // The arms are what a bench measured each stage wants, not what this
-        // loop spawned; the sentence says so rather than letting a list of
-        // harness names read as "four of them ran".
-        var armLine =
-          arms && stages.length
-            ? stages
-                .map(function (stage) {
-                  return stage + ' → ' + (arms[stage] || 'dsh')
-                })
-                .join(' · ')
-            : ''
-        var whyRsi = box.error
-          ? box.error
-          : data
-            ? rsiOn
-              ? '循环开着：会自己起下一轮'
-              : '循环关着：不会自己起轮'
-            : '正在读取…'
-        // One line of "role -> group/model" so the tooltip states what Auto will
-        // actually hand each role instead of promising a mechanism in the abstract.
-        // `box` is the read state ({loading, error, data, busy}), not the
-        // payload: reading the read state's `dispatch` here silently produced an
-        // empty role table and "execution is off" on every host, including one
-        // that had it on. The payload is `data.dispatch`.
         var dispatch = (data && data.dispatch) || {}
+        var armLine = arms && stages.length ? stages.map(function (stage) { return stage + ' → ' + (arms[stage] || 'dsh') }).join(' · ') : ''
         var roleModels = dispatch.roleModels || {}
         var roleModelLine = stages
           .map(function (stage) {
@@ -3857,6 +3840,13 @@ window.__ModuleLoader__.load({
           })
           .filter(Boolean)
           .join(' · ')
+        var whyRsi = box.error
+          ? box.error
+          : data
+            ? rsiOn
+              ? '循环开着：会自己起下一轮'
+              : '循环关着：不会自己起轮'
+            : '正在读取…'
         var whyDispatch = box.error
           ? box.error
           : data
@@ -3868,68 +3858,45 @@ window.__ModuleLoader__.load({
               (armLine ? '实测该给谁：' + armLine + '。' : '') +
               (roleModelLine ? '各角色给什么：' + roleModelLine + '。' : '') +
               (dispatch.armExecution === 'execute'
-                ? '执行：开——该阶段真交给别的 harness，由本机 CLI 起（codex / cc / antigravity），模型走 ' +
-                  (dispatch.model || 'auto')
+                ? '执行：开——该阶段真交给别的 harness，由本机 CLI 起（codex / cc / antigravity），模型走 ' + (dispatch.model || 'auto')
                 : '执行：关——只登记该给谁，干活仍是 DSH 自己的子 agent。') +
-              '（armExecution=execute 才会真起别的 harness；模型是 magpie 的路由组，由网关挑具体模型；' +
-              'perRole 可以整组装到免费组做 A/B。规划来源：' +
-              (dispatch.planSource === 'ssf' ? 'spec-superflow 读改动的 tasks.md' : '实测表') +
-              '。）' +
-              '关着时与今天逐字节一致。'
+              '规划来源：' + (dispatch.planSource === 'ssf' ? 'spec-superflow 读改动的 tasks.md' : '实测表') + '。' +
+              '（armExecution=execute 才会真起别的 harness；模型只走 magpie 的路由组。）'
             : '正在读取…'
+
+        function row(key, label, on, title, onClick) {
+          return h(
+            'button',
+            {
+              key: key,
+              type: 'button',
+              role: 'switch',
+              'aria-checked': on,
+              'aria-label': label,
+              title: title,
+              onClick: onClick,
+              onMouseEnter: function (event) {
+                event.currentTarget.style.background = 'rgba(127,127,127,.10)'
+              },
+              onMouseLeave: function (event) {
+                event.currentTarget.style.background = 'transparent'
+              },
+              style: ROW,
+            },
+            h('span', { key: 'left', style: ROW_LEFT }, h('span', { key: 'label' }, label)),
+            track(on),
+          )
+        }
 
         return h(
           'div',
-          {
-            key: 'loom-switches',
-            style: { display: 'flex', flexDirection: 'column', width: '100%' },
-          },
-          h(
-            'button',
-            {
-              key: 'rsi',
-              type: 'button',
-              style: ROW,
-              role: 'switch',
-              'aria-checked': rsiOn,
-              'aria-label': 'RSI',
-              title: whyRsi,
-              disabled: box.busy === 'rsi',
-              onClick: function () {
-                send('rsi', { action: rsiOn ? 'disable' : 'enable', reason: 'composer pill' })
-              },
-            },
-            h(
-              'span',
-              { key: 'left', style: ROW_LEFT },
-              h('span', { key: 'label' }, box.busy === 'rsi' ? '…' : 'RSI'),
-              h('span', { key: 'state', style: ROW_STATE }, rsiOn ? '开' : '关'),
-            ),
-            track(rsiOn),
-          ),
-          h(
-            'button',
-            {
-              key: 'dispatch',
-              type: 'button',
-              style: ROW,
-              role: 'switch',
-              'aria-checked': dispatchOn,
-              'aria-label': 'Auto',
-              title: whyDispatch,
-              disabled: box.busy === 'dispatch',
-              onClick: function () {
-                send('dispatch', { action: 'dispatch', enabled: !dispatchOn, reason: 'composer pill' })
-              },
-            },
-            h(
-              'span',
-              { key: 'left', style: ROW_LEFT },
-              h('span', { key: 'label' }, box.busy === 'dispatch' ? '…' : 'Auto'),
-              h('span', { key: 'state', style: ROW_STATE }, dispatchOn ? '开' : '关'),
-            ),
-            track(dispatchOn),
-          ),
+          { key: 'loom-switches', style: { display: 'flex', flexDirection: 'column', width: '100%', padding: '2px 0' } },
+          row('rsi', 'RSI', rsiOn, whyRsi, function () {
+            send('rsi', { action: rsiOn ? 'disable' : 'enable', reason: 'model menu' }, 'rsi', !rsiOn)
+          }),
+          row('auto', 'Auto', dispatchOn, whyDispatch, function () {
+            send('dispatch', { action: 'dispatch', enabled: !dispatchOn, reason: 'model menu' }, 'auto', !dispatchOn)
+          }),
         )
       }
     }
@@ -3968,9 +3935,16 @@ window.__ModuleLoader__.load({
       var H2 = { fontSize: '12px', fontWeight: '600', letterSpacing: '.02em', color: MUTED, margin: '16px 0 8px' }
 
       return function LoomAutoView() {
-        var s = useState({ loading: true, error: null, data: null, busy: null })
+        var s = useState({ loading: true, error: null, data: null, busy: null, over: {} })
         var box = s[0]
         var setBox = s[1]
+
+        // `busyNow` is declared in the panel factory, not here. Calling it from
+        // this view threw a ReferenceError, the seat wrapper caught it and
+        // rendered null, so the tab the person just clicked opened blank.
+        function busyNow(state) {
+          return state && state.busy ? state.busy : null
+        }
 
         var read = useCallback(function () {
           fetch(ROUTE, { headers: { accept: 'application/json' }, cache: 'no-store' })
@@ -3979,11 +3953,18 @@ window.__ModuleLoader__.load({
               return r.json()
             })
             .then(function (data) {
-              setBox({ loading: false, error: null, data: data, busy: null })
+              // A confirmed read is the truth; optimistic values retire.
+              setBox({ loading: false, error: null, data: data, busy: null, over: {} })
             })
             .catch(function (err) {
               setBox(function (prev) {
-                return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null }
+                return {
+                  loading: false,
+                  error: String(err && err.message ? err.message : err),
+                  data: prev.data,
+                  busy: null,
+                  over: prev.over || {},
+                }
               })
             })
         }, [])
@@ -3993,9 +3974,15 @@ window.__ModuleLoader__.load({
         }, [read])
 
         var send = useCallback(
-          function (tag, body) {
+          function (tag, body, patch) {
             setBox(function (prev) {
-              return { loading: false, error: prev.error, data: prev.data, busy: tag }
+              return {
+                loading: false,
+                error: prev.error,
+                data: prev.data,
+                busy: tag,
+                over: Object.assign({}, prev.over || {}, patch || {}),
+              }
             })
             fetch(ROUTE, {
               method: 'POST',
@@ -4013,7 +4000,11 @@ window.__ModuleLoader__.load({
               })
               .catch(function (err) {
                 setBox(function (prev) {
-                  return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null }
+                  var over = Object.assign({}, prev.over || {})
+                  Object.keys(patch || {}).forEach(function (key) {
+                    delete over[key]
+                  })
+                  return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null, over: over }
                 })
               })
           },
@@ -4021,15 +4012,18 @@ window.__ModuleLoader__.load({
         )
 
         var data = box.data
+        var over = box.over || {}
         var auto = (data && data.auto) || null
         var dispatch = (data && data.dispatch) || {}
         var on = !!(data && data.dispatch && data.dispatch.enabled === true)
-        var roles = (auto && auto.roles) || []
-        var allowed = (auto && auto.harnesses) || []
-        var every = (auto && auto.allHarnesses) || allowed
+        var roles = Array.isArray(auto && auto.roles) ? auto.roles : []
+        var allowed = Array.isArray(auto && auto.harnesses) ? auto.harnesses : []
+        var every = Array.isArray(auto && auto.allHarnesses) ? auto.allHarnesses : allowed
         var info = (auto && auto.harnessInfo) || {}
-        var groups = (auto && auto.allGroups) || auto.models || {}
-        var chosenGroups = (auto && auto.saved && auto.saved.groups) || Object.keys(groups)
+        var groups = (auto && auto.allGroups) || (auto && auto.models) || {}
+        var chosenGroups = Array.isArray(auto && auto.saved && auto.saved.groups)
+          ? auto.saved.groups
+          : Object.keys(groups)
         var autoOn = !!(auto && auto.enabled)
         var planSource = (auto && auto.planSource) || dispatch.planSource || 'static'
 
@@ -4038,7 +4032,16 @@ window.__ModuleLoader__.load({
         }
         return h(
           'div',
-          { style: { padding: '2px 2px 24px', maxWidth: '760px' } },
+          {
+            style: {
+              boxSizing: 'border-box',
+              width: '100%',
+              minHeight: '100%',
+              overflowY: 'auto',
+              padding: '12px 16px 24px',
+              maxWidth: '880px',
+            },
+          },
           h(
             'div',
             { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' } },
@@ -4082,7 +4085,10 @@ window.__ModuleLoader__.load({
             'div',
             { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))', gap: '8px' } },
             every.map(function (arm) {
-              var enabled = allowed.indexOf(arm) >= 0
+              var armKey = 'harness:' + arm
+              var enabled = Object.prototype.hasOwnProperty.call(over, armKey)
+                ? over[armKey] === true
+                : allowed.indexOf(arm) >= 0
               var meta = info[arm] || {}
               var installed = meta.routable !== false
               return h(
@@ -4100,7 +4106,9 @@ window.__ModuleLoader__.load({
                       'aria-checked': enabled,
                       disabled: busyNow(box) === 'harness:' + arm || arm === 'dsh',
                       onClick: function () {
-                        send('harness', { action: 'harness', arm: arm, enabled: !enabled })
+                        var patch = {}
+                        patch['harness:' + arm] = !enabled
+                        send('harness', { action: 'harness', arm: arm, enabled: !enabled }, patch)
                       },
                       style: {
                         border: '1px solid ' + (enabled ? BRAND : LINE),
@@ -4127,7 +4135,10 @@ window.__ModuleLoader__.load({
             'div',
             { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
             Object.keys(groups).map(function (name) {
-              var enabled = chosenGroups.indexOf(name) >= 0
+              var groupKey = 'group:' + name
+              var enabled = Object.prototype.hasOwnProperty.call(over, groupKey)
+                ? over[groupKey] === true
+                : chosenGroups.indexOf(name) >= 0
               return h(
                 'button',
                 {
@@ -4138,7 +4149,9 @@ window.__ModuleLoader__.load({
                   disabled: busyNow(box) === 'group:' + name,
                   title: groups[name],
                   onClick: function () {
-                    send('group', { action: 'group', group: name, enabled: !enabled })
+                    var patch = {}
+                    patch['group:' + name] = !enabled
+                    send('group', { action: 'group', group: name, enabled: !enabled }, patch)
                   },
                   style: {
                     display: 'inline-flex',

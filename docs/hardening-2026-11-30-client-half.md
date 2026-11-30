@@ -136,3 +136,51 @@ and `dsh-loom` under their slots earlier today). Whether the *rendered* chip
 opens and reads on the operator's page is a browser question this environment
 cannot answer; the chip's data path is proven only up to "reads the shared
 route".
+
+## Two reasons the 编排 tab opened blank (2026-11-30 晚)
+
+The tab was registered and selectable, and clicking it produced an empty panel.
+Two independent throws, both swallowed by the per-seat guard that keeps one bad
+view from taking the others down:
+
+1. `groups = (auto && auto.allGroups) || auto.models || {}` ran on the very first
+   render, when the state route had not answered and `auto` was still `null`.
+   `auto.models` on `null` is a TypeError, so the renderer threw before it could
+   return its own "正在读取…" line.
+2. `busyNow(box)` was declared inside the panel factory. It is not in scope in
+   `AutoView`; every harness card and every group chip called it, so the view
+   threw as soon as data arrived. The first failure hid the second.
+
+Both are proven from the bundle, not from the screen: rendering the real bundle
+with a payload that never answers throws
+`TypeError: Cannot read properties of null (reading 'models')` on the previous
+commit, and renders `编排 … 开局先规划 … 可用 harness … 可用模型` on this one.
+`tests/self58/the-auto-page-renders-before-it-has-data.test.mjs` holds both
+moments -- null data renders the reading line, answered data renders every
+section -- and fails on the old bundle.
+
+The lesson is the one this file keeps relearning: the per-seat `try/catch` is
+what makes a broken view cost one seat instead of four, and it is also what makes
+a broken view look like a view that has nothing to say. A guard that swallows
+needs a spec that renders.
+
+## The switches now read as menu rows, and answer the click
+
+They were pills with a track and a 开/关 caption, moved into the model menu: a
+control that keeps the composer's shape inside a list of host rows reads as a
+different kind of thing. Now each row is label-left / switch-right, the track is
+32×18 with a 14px knob (the size the reasoning slider draws at), on is
+`--dsw-alias-brand-primary`, and both transitions use the host's
+`cubic-bezier(.2,.8,.2,1)` so the knob arrives instead of blinking.
+
+The lag was not animation: the knob only moved after `POST` and a full re-read.
+The click now writes an optimistic value into an `over` map, the POST still
+decides the truth, a rejected write deletes the override and prints why, and a
+confirmed read retires it. The switch also re-reads every 10s, so a loop started
+from the panel or the ticker stops showing a stale "off". The same optimistic
+pattern was applied to the harness and group chips on the 编排 page, which had
+the identical wait.
+
+`tests/self58/the-composer-has-two-pills.test.mjs` grew two checks for the two
+properties that make it feel immediate: the optimistic write exists, and the
+re-read exists.
