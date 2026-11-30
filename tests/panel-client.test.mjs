@@ -22,6 +22,7 @@ function check(name, fn) {
 const fakeReact = {
   createElement: (type, props, ...children) => ({ type, props, children }),
   useState: (value) => [value, () => {}],
+  useRef: (value) => ({ current: value }),
   useEffect: () => {},
   useCallback: (fn) => fn,
   useMemo: (fn) => fn(),
@@ -54,10 +55,14 @@ const ctx = {
     injects.push(deps)
     fn({
       slots: {
-        inject(name, generator) {
-          const it = generator()
-          const first = it.next()
-          if (!first.done) slots.push({ name, value: first.value })
+        // The host takes the callback's return value as the effect. This stub
+        // used to iterate a generator instead, which modelled the one shape the
+        // host ignores -- and so certified a bundle whose seats were all empty.
+        inject(name, callback) {
+          const effect = callback()
+          assert.equal(typeof effect?.[Symbol.iterator], 'undefined', `${name} callback must return an effect`)
+          slots.push({ name, value: effect })
+          return () => {}
         },
         register(spec) {
           registered.push(spec)
@@ -88,10 +93,10 @@ check('apply injects the slots service once', () => {
   assert.deepEqual(injects, [['slots']])
 })
 
-check('apply registers the sidebar entry, the main panel, and the composer pills', () => {
+check('apply registers the sidebar entry, the main panel, the header chip and the composer pills', () => {
   assert.deepEqual(
     slots.map((s) => s.name).sort(),
-    ['conversation.input.left', 'main', 'sidebar.panellist'],
+    ['conversation.input.left', 'conversation.session.header.utilities', 'main', 'sidebar.panellist'],
   )
   const pills = registered.find((r) => r.name === 'conversation.input.left')
   assert.ok(pills, 'the composer row got a registration, not just a name')

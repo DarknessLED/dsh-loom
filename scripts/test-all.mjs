@@ -553,6 +553,14 @@ const standing = [
   'tests/self58/a-planned-stage-reaches-the-child.test.mjs',
   'tests/self58/a-campaign-may-decide-whether-the-arm-runs.test.mjs',
   'tests/self58/a-settings-page-can-choose-harnesses.test.mjs',
+  // The client half reaches the slot service or it reaches nothing. This one
+  // mounts the real bundle through a fake loader: the failure it guards against
+  // returns without throwing and registers zero seats, so the assertions count
+  // registrations rather than trusting that apply came back.
+  'tests/self59/the-client-half-mounts-on-the-slot-service.test.mjs',
+  // The chip and the tooltip read the payload, not the read state; and no
+  // surface still promises the transport that was removed.
+  'tests/self59/a-chip-reads-the-payload.test.mjs',
   'tests/self/lessons-preview.test.mjs',
   'tests/self/quiet-hours.test.mjs',
   'tests/self/report-lessons.test.mjs',

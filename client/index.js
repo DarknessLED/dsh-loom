@@ -3828,7 +3828,12 @@ window.__ModuleLoader__.load({
             : '正在读取…'
         // One line of "role -> group/model" so the tooltip states what Auto will
         // actually hand each role instead of promising a mechanism in the abstract.
-        var roleModels = (data && box.dispatch && box.dispatch.roleModels) || {}
+        // `box` is the read state ({loading, error, data, busy}), not the
+        // payload: reading the read state's `dispatch` here silently produced an
+        // empty role table and "execution is off" on every host, including one
+        // that had it on. The payload is `data.dispatch`.
+        var dispatch = (data && data.dispatch) || {}
+        var roleModels = dispatch.roleModels || {}
         var roleModelLine = stages
           .map(function (stage) {
             var entry = roleModels[stage]
@@ -3847,13 +3852,13 @@ window.__ModuleLoader__.load({
               '）。' +
               (armLine ? '实测该给谁：' + armLine + '。' : '') +
               (roleModelLine ? '各角色给什么：' + roleModelLine + '。' : '') +
-              (box.dispatch.armExecution === 'execute'
-                ? '执行：开——该阶段真交给别的 harness，由 T3 按 provider 起，模型走 ' +
-                  (box.dispatch.model || 'auto')
+              (dispatch.armExecution === 'execute'
+                ? '执行：开——该阶段真交给别的 harness，由本机 CLI 起（codex / cc / antigravity），模型走 ' +
+                  (dispatch.model || 'auto')
                 : '执行：关——只登记该给谁，干活仍是 DSH 自己的子 agent。') +
               '（armExecution=execute 才会真起别的 harness；模型是 magpie 的路由组，由网关挑具体模型；' +
               'perRole 可以整组装到免费组做 A/B。规划来源：' +
-              (box.dispatch.planSource === 'ssf' ? 'spec-superflow 读改动的 tasks.md' : '实测表') +
+              (dispatch.planSource === 'ssf' ? 'spec-superflow 读改动的 tasks.md' : '实测表') +
               '。）' +
               '关着时与今天逐字节一致。'
             : '正在读取…'
@@ -3901,7 +3906,219 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // The session header's own panel: the loop at a glance, reachable without
+    // the sidebar. It reads the same JSON route as the composer switches and the
+    // sidebar panel, so the three cannot disagree about whether the loop is on;
+    // it is inline-styled because this bundle ships no stylesheet, and the header
+    // renders outside `loom-root`, where the panel's `--loom-*` properties live.
+    // The dropdown is a plain div with a pointer-down listener rather than a
+    // host surface: a host that moved its popover service would take the panel
+    // with it, and losing a seat silently is the failure this whole file fights.
+    function HeaderChip(react) {
+      var h = react.createElement
+      var useState = react.useState
+      var useEffect = react.useEffect
+      var useRef = react.useRef
+      var shownState = useState(false)
+      var shown = shownState[0]
+      var setShown = shownState[1]
+      var readState = useState({ loading: true, error: null, data: null })
+      var read = readState[0]
+      var setRead = readState[1]
+      var wrap = useRef(null)
+
+      var load = function () {
+        fetch(ROUTE, { headers: { accept: 'application/json' }, cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status)
+            return r.json()
+          })
+          .then(function (data) {
+            setRead({ loading: false, error: null, data: data })
+          })
+          .catch(function (err) {
+            setRead(function (prev) {
+              return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data }
+            })
+          })
+      }
+
+      useEffect(function () {
+        load()
+      }, [])
+
+      // Read on open and while open: a chip that only loaded once would grow
+      // wrong within a round, and wrong numbers are worse than no numbers.
+      useEffect(function () {
+        if (!shown) return undefined
+        load()
+        var timer = setInterval(load, 20000)
+        var away = function (event) {
+          if (wrap.current && !wrap.current.contains(event.target)) setShown(false)
+        }
+        document.addEventListener('pointerdown', away)
+        return function () {
+          clearInterval(timer)
+          document.removeEventListener('pointerdown', away)
+        }
+      }, [shown])
+
+      var data = read.data
+      var on = !!(data && data.rsi && data.rsi.enabled !== false)
+      var dispatch = (data && data.dispatch) || {}
+      var campaigns = Array.isArray(data && data.campaigns) ? data.campaigns : []
+      var running = campaigns.filter(function (c) {
+        return c && c.status === 'running'
+      })
+      var stages = Array.isArray(dispatch.stages) ? dispatch.stages : []
+      var arms = dispatch.arms || {}
+      var roleModels = dispatch.roleModels || {}
+      var rows = []
+
+      rows.push(
+        h(
+          'div',
+          { key: 'head', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 600 } },
+          h('span', null, 'RSI ' + (on ? '开' : '关')),
+          read.loading
+            ? h('span', { style: { opacity: 0.6, fontWeight: 400 } }, '读取中…')
+            : read.error
+              ? h('span', { style: { color: 'var(--dsw-alias-text-danger, #c0392b)', fontWeight: 400 } }, read.error)
+              : h('span', { style: { opacity: 0.6, fontWeight: 400 } }, 'Auto ' + (dispatch.enabled === true ? '开' : '关')),
+        ),
+      )
+
+      if (stages.length) {
+        rows.push(
+          h(
+            'div',
+            { key: 'stages', style: { marginTop: '8px' } },
+            h('div', { style: { opacity: 0.65, marginBottom: '2px' } }, '阶段 → harness · 模型组'),
+            stages.map(function (stage) {
+              var entry = roleModels[stage] || null
+              var group = entry && (entry.group || entry.model) ? entry.group || entry.model : dispatch.model || 'auto'
+              return h(
+                'div',
+                { key: stage, style: { display: 'flex', justifyContent: 'space-between', gap: '8px' } },
+                h('span', null, stage),
+                h('span', { style: { opacity: 0.8 } }, (arms[stage] || 'dsh') + ' · ' + group),
+              )
+            }),
+          ),
+        )
+      }
+
+      rows.push(
+        h(
+          'div',
+          {
+            key: 'live',
+            style: { marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(127,127,127,.18)' },
+          },
+          h('div', { style: { opacity: 0.65, marginBottom: '2px' } }, '在跑的战役'),
+          running.length
+            ? running.slice(0, 3).map(function (c) {
+                return h(
+                  'div',
+                  { key: c.id, style: { display: 'flex', justifyContent: 'space-between', gap: '8px' } },
+                  h('span', null, c.id),
+                  h('span', { style: { opacity: 0.8 } }, (c.rounds || 0) + ' 轮 · $' + Number(c.spendUsd || 0).toFixed(2)),
+                )
+              })
+            : h('div', { style: { opacity: 0.7 } }, '没有在跑的战役'),
+        ),
+      )
+
+      rows.push(
+        h(
+          'a',
+          {
+            key: 'board',
+            href: '/dsh-loom/board',
+            target: '_blank',
+            rel: 'noreferrer',
+            style: { display: 'inline-block', marginTop: '8px', color: 'var(--dsw-alias-brand-primary, #4D6BFE)', textDecoration: 'none' },
+          },
+          '完整面板 →',
+        ),
+      )
+
+      var DOT = {
+        width: '7px',
+        height: '7px',
+        borderRadius: '50%',
+        display: 'inline-block',
+        background: on ? 'var(--dsw-alias-brand-primary, #4D6BFE)' : 'rgba(127,127,127,.45)',
+      }
+      var BUTTON = {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        height: '24px',
+        padding: '0 8px',
+        border: '0',
+        borderRadius: '8px',
+        background: 'transparent',
+        color: 'inherit',
+        font: 'inherit',
+        fontSize: '12px',
+        lineHeight: '20px',
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+      }
+      var POPOVER = {
+        position: 'absolute',
+        top: 'calc(100% + 6px)',
+        right: 0,
+        zIndex: 60,
+        width: '300px',
+        maxHeight: '60vh',
+        overflowY: 'auto',
+        padding: '10px 12px',
+        borderRadius: '10px',
+        border: '1px solid rgba(127,127,127,.25)',
+        background: 'var(--dsw-alias-bg-elevated, Canvas)',
+        color: 'var(--dsw-alias-text-primary, CanvasText)',
+        boxShadow: '0 8px 24px rgba(0,0,0,.18)',
+        fontSize: '12px',
+        lineHeight: '1.7',
+        textAlign: 'left',
+      }
+
+      return h(
+        'div',
+        { key: 'loom-status', ref: wrap, style: { position: 'relative', display: 'inline-flex' } },
+        h(
+          'button',
+          {
+            type: 'button',
+            style: BUTTON,
+            'aria-expanded': shown,
+            'aria-label': 'RSI 状态',
+            title: on ? '循环开着：点开看在跑的战役与各阶段给谁' : '循环关着：点开看配置与在跑的战役',
+            onClick: function () {
+              setShown(!shown)
+            },
+          },
+          h('span', { key: 'dot', style: DOT }),
+          h('span', { key: 'label' }, 'RSI'),
+        ),
+        shown ? h('div', { key: 'pop', role: 'dialog', style: POPOVER }, rows) : null,
+      )
+    }
+
     function apply(ctx) {
+      // A dynamic Client half runs inside the host's own loader: anything it
+      // throws disappears into a console nobody reads. Wrap the whole mount so
+      // a failure says so once instead of silently unregistering the switches.
+      try {
+        mountHalf(ctx)
+      } catch (error) {
+        console.error('[loom] client half failed: ' + (error && error.stack ? error.stack : error))
+      }
+    }
+
+    function mountHalf(ctx) {
       var react
       try {
         react = require('react')
@@ -3923,13 +4140,19 @@ window.__ModuleLoader__.load({
       // registers, and the switches and the sidebar icon both vanish with no
       // error on screen.
       var direct = ctx && ctx.slots && typeof ctx.slots.inject === 'function'
-      var fetched = ctx && !direct && typeof ctx.get === 'function' ? ctx.get('slots') : null
+      var fetched = null
+      if (!direct && ctx && typeof ctx.get === 'function') {
+        try {
+          fetched = ctx.get('slots')
+        } catch (error) {
+          console.error('[loom] ctx.get(slots) threw: ' + error)
+        }
+      }
       var hasFetched = Boolean(fetched) && typeof fetched.inject === 'function'
       if (!direct && !hasFetched && typeof ctx.inject !== 'function') {
         console.error('[loom] no slot service on this host: switches and panel not mounted')
         return
       }
-      var ComposerPills = Pills(react)
 
       // Two ways to reach the slot service, and the shorter one is the newer:
       // an installed plugin (dsh-unlag) reaches `ctx.slots` directly, while this
@@ -3940,20 +4163,45 @@ window.__ModuleLoader__.load({
       // host that does not hand it over.
       function mount(slots) {
         if (!slots || typeof slots.inject !== 'function') return
+        // One seat, isolated: the component is built inside the callback, so a
+        // throw in one (an older host whose React has no `useRef`, say) costs
+        // that seat and not the other three. Building all four up front meant a
+        // single missing hook unmounted every switch -- and `apply`'s catch-all
+        // then reported nothing but one line.
+        function seat(slot, spec, make) {
+          try {
+            slots.inject(slot, () => {
+              try {
+                return slots.register(spec, make())
+              } catch (error) {
+                console.error('[loom] ' + slot + ' failed: ' + (error && error.stack ? error.stack : error))
+                return undefined
+              }
+            })
+          } catch (error) {
+            console.error('[loom] ' + slot + ' inject failed: ' + error)
+          }
+        }
         // The composer's left tool row holds the permission control; the two
         // switches go beside it. `order` keeps them after the host's own
         // controls rather than in front of them.
-        slots.inject('conversation.input.left', function* () {
-          yield slots.register(
-            { name: 'conversation.input.left', id: 'dsh-loom-pills', order: 40, label: () => 'RSI / Auto' },
-            ComposerPills,
-          )
-        })
-        slots.inject('main', function* () {
-          yield slots.register({ name: 'main', key: PANEL_KEY }, PanelView)
-        })
-        slots.inject('sidebar.panellist', function* () {
-          yield slots.register({ name: 'sidebar.panellist', id: PANEL_KEY, order: 24, label: () => 'RSI' }, function Icon(props) {
+        seat(
+          'conversation.input.left',
+          { name: 'conversation.input.left', id: 'dsh-loom-pills', order: 40, label: () => 'RSI / Auto' },
+          () => Pills(react),
+        )
+        seat('main', { name: 'main', key: PANEL_KEY }, () => PanelView)
+        // The header's chip: a third way in, for a window too narrow to keep the
+        // sidebar open. `order` keeps it after the host's own header controls.
+        seat(
+          'conversation.session.header.utilities',
+          { name: 'conversation.session.header.utilities', id: 'dsh-loom-status', order: 30, label: () => 'RSI' },
+          () => HeaderChip(react),
+        )
+        seat(
+          'sidebar.panellist',
+          { name: 'sidebar.panellist', id: PANEL_KEY, order: 24, label: () => 'RSI' },
+          () => function Icon(props) {
             var size = typeof props.size === 'number' ? props.size : 16
             return react.createElement(
               'svg',
@@ -3972,8 +4220,8 @@ window.__ModuleLoader__.load({
               react.createElement('circle', { cx: 2.6, cy: 4.2, r: 0 }),
               react.createElement('path', { d: 'M6.6 12.1h6.6M6.6 8h6.6' }),
             )
-          })
-        })
+          },
+        )
       }
 
       if (direct) {

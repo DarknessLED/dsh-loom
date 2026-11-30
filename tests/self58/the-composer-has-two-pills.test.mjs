@@ -24,7 +24,7 @@ const source = readFileSync(new URL('../../client/index.js', import.meta.url), '
 
 // 1. The row the switches live in is the composer's left tool slot, not the sidebar.
 {
-  assert.match(source, /slots\.inject\('conversation\.input\.left'/, 'the switches are registered where the operator asked')
+  assert.match(source, /seat\(\s*'conversation\.input\.left'/, 'the switches are registered where the operator asked')
   assert.match(source, /name: 'conversation\.input\.left'/, 'through a registration naming that slot')
   ok('the switches register into the composer tool row')
 }

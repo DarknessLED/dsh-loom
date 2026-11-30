@@ -16,6 +16,7 @@ import { ok, done } from '../chaos/fixture.mjs'
 const fakeReact = {
   createElement: (type, props, ...children) => ({ type, props, children }),
   useState: (value) => [value, () => {}],
+  useRef: (value) => ({ current: value }),
   useEffect: () => {},
   useCallback: (fn) => fn,
   useMemo: (fn) => fn(),
@@ -40,10 +41,13 @@ await import('../../client/index.js')
 /** A slot service that runs each injection once, like the host does on mount. */
 function slotService(collected) {
   return {
-    inject(name, generator) {
-      const it = generator()
-      const first = it.next()
-      if (!first.done) collected.push({ name, value: first.value })
+    // The host calls the callback and takes its *return value* as the effect.
+    // This shim used to iterate a generator, which is the one shape the host
+    // ignores -- so the bug it was supposed to catch passed every run.
+    inject(name, callback) {
+      const effect = callback()
+      assert.equal(typeof effect?.[Symbol.iterator], 'undefined', `${name} must return an effect, not an iterator`)
+      collected.push({ name, value: effect })
     },
     register(spec) {
       collected.push({ name: spec.name, spec })
@@ -52,7 +56,7 @@ function slotService(collected) {
   }
 }
 
-/** The three registrations, as `slot#id`, sorted. */
+/** The registrations, as `slot#id`, sorted. */
 function mountRows(seen) {
   return seen
     .filter((entry) => entry.spec)
@@ -60,7 +64,12 @@ function mountRows(seen) {
     .sort()
 }
 
-const BOTH = ['conversation.input.left#dsh-loom-pills', 'main#dsh-loom', 'sidebar.panellist#dsh-loom']
+const BOTH = [
+  'conversation.input.left#dsh-loom-pills',
+  'conversation.session.header.utilities#dsh-loom-status',
+  'main#dsh-loom',
+  'sidebar.panellist#dsh-loom',
+]
 
 // 1. The newest host hands a dynamic Client half a `get` function and no
 //    `ctx.slots` and no `ctx.inject`. This is the shape that renders nothing.
