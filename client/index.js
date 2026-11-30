@@ -3921,438 +3921,107 @@ window.__ModuleLoader__.load({
       var useState = react.useState
       var useEffect = react.useEffect
       var useCallback = react.useCallback
-
       var BRAND = 'var(--dsw-alias-brand-primary, #4D6BFE)'
-      var MUTED = 'var(--dsw-alias-text-secondary, rgba(127,127,127,.92))'
-      var LINE = 'var(--dsw-alias-border-subtle, rgba(127,127,127,.2))'
+      var PRIMARY = 'var(--dsw-alias-label-primary)'
+      var SECONDARY = 'var(--dsw-alias-label-secondary)'
+      var TERTIARY = 'var(--dsw-alias-label-tertiary)'
+      var LINE = 'var(--dsw-alias-border-l2)'
       var MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
-      var CARD = {
-        border: '1px solid ' + LINE,
-        borderRadius: '14px',
-        padding: '12px 14px',
-        minWidth: '0',
-        background: 'transparent',
-      }
-      var NODE = {
-        border: '1px solid ' + LINE,
-        borderRadius: '12px',
-        padding: '10px 12px',
-        minWidth: '0',
-        background: 'transparent',
-      }
-      var H2 = {
-        fontSize: '11px',
-        fontWeight: '600',
-        letterSpacing: '.08em',
-        textTransform: 'uppercase',
-        color: MUTED,
-        margin: '0 0 8px',
-      }
-      var SMALL = { fontSize: '11.5px', color: MUTED, lineHeight: '16px' }
+      var CARD = { boxSizing: 'border-box', border: '1px solid ' + LINE, borderRadius: '13px', padding: '12px 14px', minWidth: '0', background: 'transparent' }
+      var CAPTION = { fontSize: '11px', fontWeight: '600', letterSpacing: '.08em', textTransform: 'uppercase', color: TERTIARY, margin: '0 0 8px' }
+      var SMALL = { fontSize: '11.5px', lineHeight: '16px', color: TERTIARY }
 
-      function dot(on) {
-        return h('span', {
-          key: 'dot',
-          style: {
-            display: 'inline-block',
-            flex: '0 0 auto',
-            width: '7px',
-            height: '7px',
-            borderRadius: '50%',
-            background: on ? BRAND : 'rgba(127,127,127,.45)',
-            boxShadow: on ? '0 0 0 3px rgba(77,107,254,.14)' : 'none',
-          },
-        })
+      function HARNESS_MARK(arm, size, active) {
+        var base = { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': 'true', style: { display: 'block', flex: '0 0 auto', color: active ? BRAND : SECONDARY } }
+        if (arm === 'dsh') return h('svg', base, h('path', { d: "M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z", fill: 'currentColor' }))
+        if (arm === 'cc') return h('svg', base, h('path', { d: 'M12 2.7l1.7 6.1L19.2 5l-3.8 5.4 6.1 1.6-6.1 1.7 3.8 5.4-5.5-3.8L12 21.3l-1.7-6-5.5 3.8 3.8-5.4-6.1-1.7 6.1-1.6L4.8 5l5.5 3.8L12 2.7z', fill: 'currentColor' }))
+        if (arm === 'codex') return h('svg', Object.assign({}, base, { fill: 'currentColor', fillRule: 'evenodd' }), h('path', { d: "M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 0 0-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 0 1 .476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 0 1 4.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 0 1-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 0 0 5.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0 0 10.205 0a5.947 5.947 0 0 0-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 0 0 4.162 1.713z" }))
+        if (arm === 'agy') return h('svg', Object.assign({}, base, { fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round' }), h('path', { d: 'M20.5 12a8.5 8.5 0 1 1-2.4-5.9M20.5 7.5V12H16' }))
+        if (arm === 'grok') return h('svg', Object.assign({}, base, { fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round' }), h('path', { d: 'M5 4.5 19 19.5M19 4.5 5 19.5' }))
+        return h('svg', Object.assign({}, base, { fill: 'none', stroke: 'currentColor', strokeWidth: '1.8', strokeLinecap: 'round', strokeLinejoin: 'round' }), h('path', { d: 'M5 7h14M5 12h14M5 17h14' }))
       }
 
-      // The gateway picture joins three boxes with a line. Two pixels of brand
-      // at each end is enough to read as "through", without an SVG that would
-      // have to be re-measured whenever the window changes.
-      function connector(active) {
-        return h(
-          'span',
-          {
-            key: 'join',
-            'aria-hidden': 'true',
-            style: {
-              flex: '0 0 auto',
-              alignSelf: 'center',
-              width: '26px',
-              height: '2px',
-              margin: '0 6px',
-              borderRadius: '2px',
-              background: active ? 'linear-gradient(90deg, rgba(77,107,254,.25), ' + BRAND + ')' : 'rgba(127,127,127,.35)',
-            },
-          },
-          null,
-        )
+      function MODEL_MARK(provider, size, active) {
+        var name = String(provider || '?').toLowerCase()
+        var color = active ? BRAND : SECONDARY
+        var style = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', width: size, height: size, color: color }
+        if (name === 'magpie') return h('svg', { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': 'true', style: Object.assign({}, style, { display: 'block' }) }, h('path', { d: 'M6 6l6 6 6-6M6 18l6-6 6 6', fill: 'none', stroke: 'currentColor', strokeWidth: '1.6', strokeLinecap: 'round', strokeLinejoin: 'round' }), h('circle', { cx: '6', cy: '6', r: '2.2', fill: 'currentColor' }), h('circle', { cx: '18', cy: '6', r: '2.2', fill: 'currentColor' }), h('circle', { cx: '12', cy: '12', r: '2.2', fill: 'currentColor' }), h('circle', { cx: '6', cy: '18', r: '2.2', fill: 'currentColor' }), h('circle', { cx: '18', cy: '18', r: '2.2', fill: 'currentColor' }))
+        return h('span', { 'aria-hidden': 'true', style: Object.assign({}, style, { boxSizing: 'border-box', border: '1px solid ' + color, borderRadius: '4px', fontSize: '11px', fontWeight: '600', lineHeight: '1' }) }, String(provider || '?').slice(0, 1).toUpperCase())
       }
 
       function toggle(on, onClick, disabled, title) {
-        return h(
-          'button',
-          {
-            type: 'button',
-            role: 'switch',
-            'aria-checked': on,
-            'aria-label': title || '',
-            title: title || '',
-            disabled: disabled === true,
-            onClick: onClick,
-            style: {
-              flex: '0 0 auto',
-              position: 'relative',
-              boxSizing: 'border-box',
-              width: '32px',
-              height: '18px',
-              padding: '0',
-              border: '0',
-              borderRadius: '999px',
-              background: on ? BRAND : 'rgba(127,127,127,.35)',
-              cursor: disabled === true ? 'default' : 'pointer',
-              opacity: disabled === true ? 0.55 : 1,
-              transition: 'background 180ms ease',
-            },
-          },
-          h('span', {
-            key: 'knob',
-            style: {
-              display: 'block',
-              position: 'absolute',
-              top: '2px',
-              left: '2px',
-              width: '14px',
-              height: '14px',
-              borderRadius: '50%',
-              background: '#fff',
-              boxShadow: '0 1px 2px rgba(0,0,0,.25)',
-              transform: on ? 'translateX(14px)' : 'translateX(0)',
-              // The knob overshoots a little and settles: a switch that slides
-              // on one easing curve reads as a control, one that blinks reads as
-              // a checkbox someone dressed up.
-              transition: 'transform 260ms cubic-bezier(.34,1.28,.64,1)',
-            },
-          }),
-        )
+        return h('button', { type: 'button', role: 'switch', 'aria-checked': on, 'aria-label': title || '', title: title || '', disabled: disabled === true, onClick: onClick, style: { flex: '0 0 auto', position: 'relative', boxSizing: 'border-box', width: '32px', height: '18px', padding: '0', border: '0', borderRadius: '999px', background: on ? BRAND : 'rgba(127,127,127,.35)', cursor: disabled === true ? 'default' : 'pointer', opacity: disabled === true ? 0.55 : 1, transition: 'background 180ms ease' } }, h('span', { style: { display: 'block', position: 'absolute', top: '2px', left: '2px', width: '14px', height: '14px', borderRadius: '50%', background: 'var(--dsw-alias-bg-secondary)', transform: on ? 'translateX(14px)' : 'translateX(0)', transition: 'transform 260ms cubic-bezier(.34,1.28,.64,1)' } }))
       }
 
-      function node(title, value, tone, badge) {
-        return h(
-          'div',
-          { key: 'node-' + title, style: { ...NODE, flex: '0 0 auto', minWidth: '128px' } },
-          h('div', { key: 't', style: { fontSize: '11px', color: MUTED, letterSpacing: '.04em' } }, title),
-          h(
-            'div',
-            { key: 'v', style: { fontSize: '13px', fontWeight: '600', marginTop: '2px', color: tone === 'brand' ? BRAND : 'inherit' } },
-            value,
-          ),
-          badge ? h('div', { key: 'b', style: { fontSize: '10.5px', color: MUTED, marginTop: '2px' } }, badge) : null,
-        )
+      function node(title, value, subtitle, isBrand, badge, gateway) {
+        return h('div', { key: 'node-' + title, style: { boxSizing: 'border-box', flex: '0 0 auto', minWidth: '150px', border: '1px solid ' + (gateway ? BRAND : LINE), borderRadius: '13px', padding: '12px 14px', background: 'transparent' } }, h('div', { style: CAPTION }, title), h('div', { style: { display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', fontWeight: '600', color: isBrand ? BRAND : PRIMARY } }, gateway ? MODEL_MARK('magpie', 16, true) : null, value), h('div', { style: { display: 'flex', alignItems: 'center', gap: '7px', marginTop: '4px', fontSize: '11.5px', lineHeight: '16px', color: TERTIARY } }, subtitle, badge ? h('span', { style: { padding: '0 6px', border: '1px solid ' + LINE, borderRadius: '999px', fontSize: '10.5px', lineHeight: '16px', whiteSpace: 'nowrap' } }, badge) : null))
       }
 
       return function LoomAutoView() {
-        var s = useState({ loading: true, error: null, data: null, busy: null, over: {} })
-        var box = s[0]
-        var setBox = s[1]
-
-        // `busyNow` is declared in the panel factory, not here. Calling it from
-        // this view threw a ReferenceError, the seat wrapper caught it and
-        // rendered null, so the tab the person just clicked opened blank.
-        function busyNow(state) {
-          return state && state.busy ? state.busy : null
-        }
-
+        var initial = useState({ loading: true, error: null, data: null, busy: null, over: {} })
+        var box = initial[0]
+        var setBox = initial[1]
         var read = useCallback(function () {
-          fetch(ROUTE, { headers: { accept: 'application/json' }, cache: 'no-store' })
-            .then(function (r) {
-              if (!r.ok) throw new Error('HTTP ' + r.status)
-              return r.json()
-            })
-            .then(function (data) {
-              // A confirmed read is the truth; optimistic values retire.
-              setBox({ loading: false, error: null, data: data, busy: null, over: {} })
-            })
-            .catch(function (err) {
-              setBox(function (prev) {
-                return {
-                  loading: false,
-                  error: String(err && err.message ? err.message : err),
-                  data: prev.data,
-                  busy: null,
-                  over: prev.over || {},
-                }
-              })
-            })
+          fetch(ROUTE, { headers: { accept: 'application/json' }, cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() }).then(function (data) { setBox({ loading: false, error: null, data: data, busy: null, over: {} }) }).catch(function (err) { setBox(function (prev) { return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null, over: prev.over || {} } }) })
         }, [])
-
-        useEffect(function () {
-          read()
+        useEffect(function () { read(); var timer = setInterval(read, 10000); return function () { clearInterval(timer) } }, [read])
+        var send = useCallback(function (tag, body, patch) {
+          setBox(function (prev) { return { loading: false, error: prev.error, data: prev.data, busy: tag, over: Object.assign({}, prev.over || {}, patch || {}) } })
+          fetch(ROUTE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ reason: 'auto view' }, body)) }).then(function (r) { return r.json().then(function (payload) { if (!r.ok) throw new Error(String(payload && payload.error ? payload.error : 'HTTP ' + r.status)); return payload }) }).then(function () { read() }).catch(function (err) { setBox(function (prev) { var over = Object.assign({}, prev.over || {}); Object.keys(patch || {}).forEach(function (key) { delete over[key] }); return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null, over: over } }) })
         }, [read])
-
-        var send = useCallback(
-          function (tag, body, patch) {
-            setBox(function (prev) {
-              return {
-                loading: false,
-                error: prev.error,
-                data: prev.data,
-                busy: tag,
-                over: Object.assign({}, prev.over || {}, patch || {}),
-              }
-            })
-            fetch(ROUTE, {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify(Object.assign({ reason: 'auto view' }, body)),
-            })
-              .then(function (r) {
-                return r.json().then(function (payload) {
-                  if (!r.ok) throw new Error(String(payload && payload.error ? payload.error : 'HTTP ' + r.status))
-                  return payload
-                })
-              })
-              .then(function () {
-                read()
-              })
-              .catch(function (err) {
-                setBox(function (prev) {
-                  var over = Object.assign({}, prev.over || {})
-                  Object.keys(patch || {}).forEach(function (key) {
-                    delete over[key]
-                  })
-                  return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null, over: over }
-                })
-              })
-          },
-          [read],
-        )
-
         var data = box.data
         var over = box.over || {}
-        var auto = (data && data.auto) || null
-        var dispatch = (data && data.dispatch) || {}
-        var on = !!(data && data.dispatch && data.dispatch.enabled === true)
-        var roles = Array.isArray(auto && auto.roles) ? auto.roles : []
-        var allowed = Array.isArray(auto && auto.harnesses) ? auto.harnesses : []
-        var every = Array.isArray(auto && auto.allHarnesses) ? auto.allHarnesses : allowed
-        var info = (auto && auto.harnessInfo) || {}
-        var groups = (auto && auto.allGroups) || (auto && auto.models) || {}
-        var catalog = Array.isArray(auto && auto.catalog) ? auto.catalog : []
-        var chosenGroups = Array.isArray(auto && auto.saved && auto.saved.groups)
-          ? auto.saved.groups
-          : Object.keys(groups)
-        var savedModels = Array.isArray(auto && auto.saved && auto.saved.models) ? auto.saved.models : null
-        var everyModel = catalog.map(function (entry) {
-          return entry.slug
-        })
+        if (box.loading && !data) return h('div', { style: { boxSizing: 'border-box', width: '100%', maxWidth: '880px', padding: '12px 16px 24px', color: SECONDARY } }, '正在读取…')
+        var auto = data && data.auto ? data.auto : null
+        var dispatch = data && data.dispatch ? data.dispatch : {}
+        var roles = auto && Array.isArray(auto.roles) ? auto.roles : []
+        var allowed = auto && Array.isArray(auto.harnesses) ? auto.harnesses : []
+        var every = auto && Array.isArray(auto.allHarnesses) ? auto.allHarnesses : allowed
+        var info = auto && auto.harnessInfo ? auto.harnessInfo : {}
+        var catalog = auto && Array.isArray(auto.catalog) ? auto.catalog : []
+        var savedModels = auto && auto.saved && Array.isArray(auto.saved.models) ? auto.saved.models : null
+        var everyModel = catalog.map(function (entry) { return entry.slug })
         var chosenModels = savedModels || everyModel
-        var autoOn = !!(auto && auto.enabled)
-        var planSource = (auto && auto.planSource) || dispatch.planSource || 'static'
-        var modelNote = savedModels ? '已允许 ' + chosenModels.length + ' / ' + everyModel.length + ' 个模型' : '全部 ' + everyModel.length + ' 个模型可用'
-
-        if (box.loading && !data) {
-          return h('div', { style: { padding: '18px 4px', color: MUTED } }, '正在读取…')
-        }
-
+        var planSource = auto && auto.planSource ? auto.planSource : dispatch.planSource || 'static'
+        function current(key, fallback) { return Object.prototype.hasOwnProperty.call(over, key) ? over[key] : fallback }
+        function modelEnabled(slug) { return current('model:' + slug, chosenModels.indexOf(slug) >= 0) === true }
+        var enabledModelCount = everyModel.filter(function (slug) { return modelEnabled(slug) }).length
+        var autoOn = current('dispatch', dispatch.enabled === true) === true
+        var rsiOn = current('rsi', !!(data && data.rsi && data.rsi.enabled !== false)) === true
+        function connector(active) { return h('span', { 'aria-hidden': 'true', style: { flex: '0 0 auto', alignSelf: 'center', width: '24px', height: '1px', margin: '0 8px', background: active ? BRAND : LINE } }) }
         function roleRow(row) {
-          var armOff = allowed.indexOf(row.harness) < 0
-          var modelOn = chosenModels.indexOf(row.model) >= 0
-          return h(
-            'div',
-            {
-              key: 'role-' + row.role,
-              title: [row.why, row.harnessNote].filter(Boolean).join(' · '),
-              style: {
-                display: 'flex',
-                alignItems: 'center',
-                gap: '9px',
-                padding: '7px 10px',
-                border: '1px solid ' + LINE,
-                borderRadius: '10px',
-                minWidth: '0',
-              },
-            },
-            dot(!armOff && modelOn),
-            h('span', { key: 'role', style: { width: '64px', flex: '0 0 auto', fontWeight: '600', fontSize: '12.5px' } }, row.role),
-            h(
-              'span',
-              {
-                key: 'arm',
-                style: {
-                  flex: '0 0 auto',
-                  padding: '0 6px',
-                  height: '19px',
-                  lineHeight: '17px',
-                  borderRadius: '6px',
-                  border: '1px solid ' + (armOff ? LINE : BRAND),
-                  color: armOff ? MUTED : BRAND,
-                  fontFamily: MONO,
-                  fontSize: '11px',
-                },
-              },
-              row.harness,
-            ),
-            h('span', { key: 'arrow', style: { color: MUTED, fontSize: '12px', flex: '0 0 auto' } }, '→'),
-            h(
-              'span',
-              {
-                key: 'model',
-                style: {
-                  flex: '1 1 auto',
-                  minWidth: '0',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  fontFamily: MONO,
-                  fontSize: '11.5px',
-                  color: modelOn ? 'inherit' : MUTED,
-                },
-              },
-              row.model || '—',
-            ),
-            row.group
-              ? h('span', { key: 'group', style: { flex: '0 0 auto', fontSize: '10.5px', color: MUTED } }, row.group)
-              : null,
-          )
+          var armOn = allowed.indexOf(row.harness) >= 0
+          var isModelOn = modelEnabled(row.model)
+          var active = armOn && isModelOn
+          var entry = catalog.filter(function (item) { return item.slug === row.model })[0]
+          var provider = entry && entry.provider ? entry.provider : String(row.model || '').split('/')[0]
+          return h('div', { key: 'role-' + row.role, className: 'dsh-loom-auto-role', title: [row.why, row.harnessNote].filter(Boolean).join(' · '), style: { boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '8px', minWidth: '0', minHeight: '34px', padding: '0 7px', borderRadius: '7px', color: active ? PRIMARY : TERTIARY, fontSize: '12px' } }, h('span', { style: { flex: '0 0 auto', width: '7px', height: '7px', borderRadius: '50%', background: active ? BRAND : TERTIARY } }), h('span', { style: { flex: '0 0 66px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '13px', fontWeight: '600' } }, row.role), HARNESS_MARK(row.harness, 14, active), h('span', { style: { flex: '0 0 auto', color: active ? SECONDARY : TERTIARY } }, row.harness), h('span', { style: { flex: '0 0 auto', color: TERTIARY } }, '→'), MODEL_MARK(provider, 14, active), h('span', { style: { flex: '1 1 auto', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: MONO, fontSize: '11px' } }, row.model || '—'), row.group ? h('span', { style: { flex: '0 0 auto', color: TERTIARY, fontSize: '10.5px' } }, row.group) : null)
         }
-
-        function cliRow(arm) {
-          var armKey = 'harness:' + arm
-          var enabled = Object.prototype.hasOwnProperty.call(over, armKey) ? over[armKey] === true : allowed.indexOf(arm) >= 0
+        function cliRow(arm, index) {
+          var key = 'harness:' + arm
+          var enabled = current(key, allowed.indexOf(arm) >= 0) === true
           var meta = info[arm] || {}
-          var installed = meta.routable !== false
           var locked = arm === 'dsh'
-          return h(
-            'div',
-            { key: 'cli-' + arm, style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 0', borderBottom: '1px solid ' + LINE } },
-            h(
-              'span',
-              { key: 'name', style: { flex: '1 1 auto', minWidth: '0', fontFamily: MONO, fontSize: '12px' } },
-              arm,
-              h('span', { key: 'state', style: { marginLeft: '8px', fontFamily: 'inherit', fontSize: '11px', color: installed ? MUTED : 'var(--dsw-alias-text-danger, #c0392b)' } }, installed ? '已安装' : '未安装'),
-            ),
-            toggle(
-              locked ? true : enabled,
-              function () {
-                var patch = {}
-                patch['harness:' + arm] = !enabled
-                send('harness', { action: 'harness', arm: arm, enabled: !enabled }, patch)
-              },
-              locked,
-              locked ? 'DSH 自己的子 agent 永远可用' : (meta.reason || arm),
-            ),
-          )
+          var installed = locked || meta.routable === true
+          var status = locked ? '内置' : installed ? '已安装' : '未安装 · ' + (meta.reason || 'CLI 不可用')
+          return h('div', { key: 'cli-' + arm, style: { display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0', borderTop: index ? '0.5px solid ' + LINE : '0', color: PRIMARY } }, HARNESS_MARK(arm, 16, enabled && installed), h('span', { style: { flex: '1', display: 'flex', alignItems: 'center', gap: '8px', minWidth: '0', fontSize: '13px', lineHeight: '20px' } }, h('span', null, arm), h('span', { style: { color: TERTIARY, fontSize: '12px', lineHeight: '18px' } }, status)), toggle(locked ? true : enabled, function () { if (locked || !installed) return; var patch = {}; patch[key] = !enabled; send('harness', { action: 'harness', arm: arm, enabled: !enabled }, patch) }, locked || !installed, locked ? '内置 CLI 始终启用' : !installed ? (meta.reason || 'CLI 未安装') : enabled ? '关闭此 CLI' : '启用此 CLI'))
         }
-
-        function modelRow(entry, last) {
+        function modelRow(entry) {
           var modelKey = 'model:' + entry.slug
-          var enabled = Object.prototype.hasOwnProperty.call(over, modelKey) ? over[modelKey] === true : chosenModels.indexOf(entry.slug) >= 0
-          var only = chosenModels.length <= 1 && enabled
-          return h(
-            'div',
-            { key: 'model-' + entry.slug, style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 0', borderBottom: last ? '0' : '1px solid ' + LINE } },
-            h(
-              'span',
-              { key: 'text', style: { flex: '1 1 auto', minWidth: '0' } },
-              h('span', { key: 'n', style: { display: 'block', fontSize: '12.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, entry.name || entry.slug),
-              h('span', { key: 's', style: { display: 'block', fontFamily: MONO, fontSize: '10.5px', color: MUTED, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, entry.slug),
-            ),
-            toggle(
-              enabled,
-              function () {
-                var patch = {}
-                patch[modelKey] = !enabled
-                send('model', { action: 'model', model: entry.slug, enabled: !enabled }, patch)
-              },
-              only,
-              only ? '至少要留一个模型' : entry.provider || entry.slug,
-            ),
-          )
+          var enabled = modelEnabled(entry.slug)
+          var only = enabled && enabledModelCount <= 1
+          return h('div', { key: 'model-' + entry.slug, style: { display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0', borderTop: '0.5px solid ' + LINE, minWidth: '0' } }, MODEL_MARK(entry.provider || String(entry.slug).split('/')[0], 16, enabled), h('span', { style: { flex: '1', display: 'flex', alignItems: 'center', gap: '10px', minWidth: '0', color: PRIMARY, fontSize: '13px', lineHeight: '20px' } }, h('span', { style: { flex: '0 1 42%', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, entry.name || entry.slug), h('span', { style: { flex: '1 1 auto', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: MONO, color: SECONDARY, fontSize: '11px' } }, entry.slug)), toggle(enabled, function () { if (only) return; var patch = {}; patch[modelKey] = !enabled; send('model', { action: 'model', model: entry.slug, enabled: !enabled }, patch) }, only, only ? '至少要留一个模型' : '启用或关闭 ' + entry.slug))
         }
-
-        var cliList = every.map(function (arm) {
-          return cliRow(arm)
-        })
+        var cliList = every.map(function (arm, index) { return cliRow(arm, index) })
         var modelRows = []
         var lastProvider = null
-        catalog.forEach(function (entry, index) {
-          var provider = entry.provider || '未标注来源'
-          if (provider !== lastProvider) {
-            lastProvider = provider
-            modelRows.push(
-              h('div', { key: 'prov-' + provider, style: { padding: '8px 0 2px', fontSize: '10.5px', letterSpacing: '.06em', color: MUTED, textTransform: 'uppercase' } }, provider),
-            )
-          }
-          modelRows.push(modelRow(entry, index === catalog.length - 1))
-        })
-
-        return h(
-          'div',
-          {
-            style: {
-              boxSizing: 'border-box',
-              width: '100%',
-              minHeight: '100%',
-              overflowY: 'auto',
-              padding: '12px 16px 24px',
-              maxWidth: '980px',
-            },
-          },
-          h(
-            'div',
-            { key: 'head', style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px', marginBottom: '10px' } },
-            h(
-              'div',
-              { key: 't', style: { display: 'flex', alignItems: 'baseline', gap: '10px' } },
-              h('span', { style: { fontSize: '15px', fontWeight: '600' } }, '编排'),
-              h('span', { style: { fontSize: '12px', color: MUTED } }, 'Auto ' + (autoOn ? '开着' : '关着') + ' · 规划 ' + (planSource === 'ssf' ? 'spec-superflow' : '实测表') + ' · 执行 ' + (dispatch.armExecution === 'execute' ? '开' : '关') + ' · ' + modelNote),
-            ),
-            h('a', { key: 'board', href: '/dsh-loom/board', target: '_blank', rel: 'noreferrer', style: { fontSize: '12px', color: BRAND, textDecoration: 'none' } }, '完整面板 →'),
-          ),
-          box.error ? h('div', { style: { color: 'var(--dsw-alias-text-danger, #c0392b)', fontSize: '12px', marginBottom: '8px' } }, box.error) : null,
-
-          // ---- the route: plan -> gateway -> one row per role ----
-          h(
-            'div',
-            { key: 'route', style: { ...CARD, padding: '14px' } },
-            h(
-              'div',
-              { style: { display: 'flex', alignItems: 'flex-start', gap: '0', flexWrap: 'wrap' } },
-              node('规划', planSource === 'ssf' ? 'spec-superflow' : '实测表', planSource === 'ssf' ? 'brand' : null, roles.length ? roles.length + ' 个角色' : null),
-              connector(roles.length > 0),
-              node('网关', 'magpie', 'brand', '127.0.0.1:3425 · ' + everyModel.length + ' 个模型'),
-              connector(roles.length > 0),
-              h(
-                'div',
-                { key: 'roles', style: { flex: '1 1 300px', minWidth: '240px', display: 'flex', flexDirection: 'column', gap: '6px' } },
-                roles.length ? roles.map(roleRow) : h('div', { style: SMALL }, '还没有读到角色表。'),
-              ),
-            ),
-            h(
-              'div',
-              { style: { ...SMALL, marginTop: '10px' } },
-              '每个角色按难度和实测结果挑 CLI（dsh 自己的子 agent / cc / codex / antigravity），模型从右下方的可用列表里挑；' +
-                '关掉一个 CLI 或一个模型之后，指着它的角色会落到下一个候选，不会把名字当模型发给网关。',
-            ),
-          ),
-
-          // ---- the settings: harnesses left, models right ----
-          h(
-            'div',
-            { key: 'pickers', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', marginTop: '12px', alignItems: 'start' } },
-            h(
-              'div',
-              { key: 'cli', style: CARD },
-              h('div', { style: H2 }, '可用的 CLI（这台机器上）'),
-              cliList,
-            ),
-            h(
-              'div',
-              { key: 'models', style: { ...CARD, maxHeight: '360px', overflowY: 'auto' } },
-              h('div', { style: H2 }, '可用的模型（安装里已配置的）'),
-              modelRows.length ? modelRows : h('div', { style: SMALL }, '读不到模型清单：' + (auto && auto.catalogError ? auto.catalogError : 'settings.yaml 里没有模型声明')),
-            ),
-          ),
+        catalog.forEach(function (entry) { var provider = entry.provider || '未标注来源'; if (provider !== lastProvider) { lastProvider = provider; modelRows.push(h('div', { key: 'provider-' + provider, style: { padding: '10px 0 2px', color: TERTIARY, fontSize: '11px', fontWeight: '600', letterSpacing: '.08em', textTransform: 'uppercase' } }, provider)) } modelRows.push(modelRow(entry)) })
+        var modelNote = savedModels ? '已允许 ' + enabledModelCount + ' / ' + everyModel.length + ' 个模型' : '全部 ' + everyModel.length + ' 个模型可用'
+        return h('div', { style: { boxSizing: 'border-box', width: '100%', maxWidth: '880px', padding: '12px 16px 24px', overflowY: 'auto', color: PRIMARY } }, h('style', null, '.dsh-loom-auto-role:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }'),
+          h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' } }, h('span', { style: { fontSize: '15px', fontWeight: '600' } }, '编排'), h('span', { style: { flex: '1 1 auto', color: SECONDARY, fontSize: '12px' } }, 'Auto ' + (autoOn ? '开着' : '关着') + ' · 规划 ' + (planSource === 'ssf' ? 'spec-superflow' : '实测表') + ' · ' + modelNote), h('span', { style: { display: 'flex', alignItems: 'center', gap: '7px', color: SECONDARY, fontSize: '12px' } }, 'Auto', toggle(autoOn, function () { var patch = { dispatch: !autoOn }; send('dispatch', { action: 'dispatch', enabled: !autoOn }, patch) }, false, '启用或关闭 Auto')), h('span', { style: { display: 'flex', alignItems: 'center', gap: '7px', color: SECONDARY, fontSize: '12px' } }, 'RSI', toggle(rsiOn, function () { var patch = { rsi: !rsiOn }; send('rsi', { action: rsiOn ? 'disable' : 'enable' }, patch) }, false, '启用或关闭 RSI'))),
+          box.error ? h('div', { style: { color: TERTIARY, fontSize: '12px', marginBottom: '8px' } }, box.error) : null,
+          h('div', { style: Object.assign({}, CARD, { marginBottom: '12px' }) }, h('div', { style: { display: 'flex', alignItems: 'center', gap: '0', flexWrap: 'wrap' } }, node('规划', planSource === 'ssf' ? 'spec-superflow' : '实测表', '按规划源分派角色', planSource === 'ssf'), connector(roles.length > 0), node('magpie 网关', 'magpie', '127.0.0.1:3425', true, '按顺序', true), connector(roles.length > 0), h('div', { style: { flex: '1 1 320px', minWidth: '250px', display: 'flex', flexDirection: 'column', gap: '6px' } }, h('div', { style: Object.assign({}, CAPTION, { margin: '0 0 1px 7px' }) }, '角色路由'), roles.length ? roles.map(roleRow) : h('div', { style: Object.assign({}, SMALL, { padding: '6px 7px' }) }, '还没有读到角色表。')))),
+          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', alignItems: 'start' } }, h('div', { style: CARD }, h('div', { style: CAPTION }, '可用的 CLI（这台机器上）'), cliList.length ? cliList : h('div', { style: SMALL }, '没有可用 CLI')), h('div', { style: Object.assign({}, CARD, { maxHeight: '380px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }) }, h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px' } }, h('div', { style: CAPTION }, '可用的模型（安装里已配置的）'), h('span', { style: { flex: '0 0 auto', color: TERTIARY, fontSize: '11px' } }, '已允许 ' + enabledModelCount + ' / ' + everyModel.length)), h('div', { style: { minHeight: '0', maxHeight: '320px', overflowY: 'auto', paddingRight: '3px' } }, modelRows.length ? modelRows : h('div', { style: SMALL }, '读不到模型清单：' + (auto && auto.catalogError ? auto.catalogError : 'settings.yaml 里没有模型声明')))))
         )
       }
     }

@@ -231,3 +231,49 @@ the gateway node and for a catalog model appearing in the right-hand column.
 What this still does not prove: the layout has been checked by a micro-renderer
 and by the spec suite, not in a browser, so container width and scroll behaviour
 on the host's `conversation.view` surface are still assumptions.
+
+## The 编排 tab was rewritten against the two reference screens
+
+The first version was ours, not theirs: rounded cards of our own invention, no
+marks, and a link labelled 完整面板 that opened a page the reader had already
+left. The rewrite follows what the two reference UIs actually do.
+
+**Top half, magpie's shape.** One row of nodes — 规划 → magpie 网关 (brand
+border, `127.0.0.1:3425`, a `按顺序` pill) → one line per role, each line a
+brand dot, the role, its harness mark and name, `→`, the model's mark and slug,
+and the routing group in tertiary text. A role whose harness is switched off or
+whose model is not allowed drops to tertiary and loses its dot's colour, so the
+page answers "what would run" without a second table.
+
+**Bottom half, ccgui's shape.** Two cards. Left: `可用 CLI（这台机器上）`, one
+row per arm — mark, name, `内置`/`已安装`/`未安装 · <reason>`, switch. Right:
+`可用的模型（安装里已配置的）`, grouped by provider with an uppercase caption,
+each row a name, its slug in mono, and a switch; the list scrolls inside a
+320px box so the tab never grows past the window. The last remaining model
+cannot be switched off.
+
+Marks are inline SVG (`HARNESS_MARK`, `MODEL_MARK`): the DeepSeek whale for
+`dsh`, a starburst for `cc`, the knot for `codex`, an orbit for `agy`, crossed
+strokes for `grok`, a gateway glyph for magpie and a lettered tile for any other
+provider. Every colour is a host token; the only literal is the brand
+fallback inside `var(--dsw-alias-brand-primary, #4D6BFE)`.
+
+**How it was built.** The port was written by a subagent through the loop's own
+CLI transport — `runViaCli({ arm: 'cc', model: 'auto/gpt-6-luna' })` — after
+`auto/claude-haiku-5-5` answered 403 from the gateway (`OpenCode Go: Model access
+is disabled`) and `group/smart-split` answered 410 (`hungerg-free has been
+deprecated`). Both are recorded here so nobody recommends that pair again.
+
+**What is still unproven.** No screenshot: this machine has no browser
+automation, so the layout was checked with the micro-renderer that drives the
+real bundle (`conversation.view -> "编排 … magpie 网关 … 可用的 CLI … 可用的模型
+… opencode-go"`) and with `tests/self58/the-auto-page-changes-the-round` and
+`the-auto-page-renders-before-it-has-data`. Widths, wrapping and the host's view
+chrome remain assumptions until someone opens the tab.
+
+**Two CLIs are not wired, and the page now says so.** `agy` exists at
+`C:/Software/agy/antigravity.exe` but has no magpie pairing: it asks for
+`GEMINI_API_KEY`, and when given one it forwards its own model name
+(`gemini-3.1-pro-preview`), which the gateway refuses (`Name a model as
+provider/model`). `grok` is not installed at all. Neither is a switch that
+should look available.
