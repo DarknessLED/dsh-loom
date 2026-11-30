@@ -65,8 +65,9 @@ function mountRows(seen) {
 }
 
 const BOTH = [
-  'conversation.input.left#dsh-loom-pills',
+  'conversation.input.model.options#dsh-loom-switches',
   'conversation.session.header.utilities#dsh-loom-status',
+  'conversation.view#dsh-loom-auto',
   'main#dsh-loom',
   'sidebar.panellist#dsh-loom',
 ]

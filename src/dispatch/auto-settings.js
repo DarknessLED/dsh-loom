@@ -24,6 +24,16 @@ export const AUTO_LOG = 'auto.jsonl'
 /** The whole-install model plans a page may choose. `null` means "each role's intent". */
 export const MODEL_PLANS = ['premium', 'balanced', 'free', null]
 
+/**
+ * The routing groups a page may switch on or off.
+ *
+ * Named here rather than imported from the planner on purpose: this file is read
+ * on the round path, and the planner is the thing this file is allowed to
+ * influence, not the other way round. `free` is spelled the same way in both
+ * places because it is a gateway word, not a local choice.
+ */
+export const GROUP_NAMES = ['premium', 'balanced', 'free']
+
 export function autoPath(home) {
   return join(home, AUTO_FILE)
 }
@@ -42,22 +52,42 @@ function cleanHarnesses(value) {
   return known.includes('dsh') ? [...new Set(known)] : ['dsh', ...new Set(known)]
 }
 
+function cleanGroups(value) {
+  if (!Array.isArray(value)) return null
+  const named = value.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim())
+  const known = named.filter((item) => GROUP_NAMES.includes(item))
+  // An empty list would forbid every group, which is not a narrowing of the
+  // plan but its deletion; "say nothing" keeps the config the page started from.
+  if (!known.length) return null
+  return [...new Set(known)]
+}
+
 /**
- * @returns {{harnesses: string[]|null, modelPlan: string|null, at: number|null,
- *   by: string, reason: string|null, valid: boolean}}
+ * @returns {{harnesses: string[]|null, groups: string[]|null, modelPlan: string|null,
+ *   at: number|null, by: string, reason: string|null, valid: boolean}}
  */
 export function readAutoSettings(home) {
-  const blank = { harnesses: null, modelPlan: null, at: null, by: 'config', reason: 'default', valid: true }
+  const blank = {
+    harnesses: null,
+    groups: null,
+    modelPlan: null,
+    at: null,
+    by: 'config',
+    reason: 'default',
+    valid: true,
+  }
   try {
     const file = autoPath(home)
     if (!existsSync(file)) return blank
     const raw = JSON.parse(readFileSync(file, 'utf8'))
     if (!raw || typeof raw !== 'object') return { ...blank, reason: 'unreadable', valid: false }
     const harnesses = cleanHarnesses(raw.harnesses)
+    const groups = cleanGroups(raw.groups)
     const plan = raw.modelPlan === null || raw.modelPlan === undefined ? null : raw.modelPlan
     const modelPlan = MODEL_PLANS.includes(plan) ? plan : null
     return {
       harnesses,
+      groups,
       modelPlan,
       at: Number.isFinite(raw.at) ? raw.at : null,
       by: typeof raw.by === 'string' ? raw.by : 'human',
@@ -97,8 +127,8 @@ export function toggleHarness(current, arm, on) {
 export function writeAutoSettings(home, patch, { by = 'human', reason = null, now = Date.now() } = {}) {
   const incoming = patch && typeof patch === 'object' ? patch : {}
   for (const key of Object.keys(incoming)) {
-    if (!['harnesses', 'modelPlan'].includes(key)) {
-      throw new Error(`unknown auto setting: ${key} (known: harnesses, modelPlan)`)
+    if (!['harnesses', 'groups', 'modelPlan'].includes(key)) {
+      throw new Error(`unknown auto setting: ${key} (known: harnesses, groups, modelPlan)`)
     }
   }
   if ('harnesses' in incoming) {
@@ -106,18 +136,25 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
     const unknown = incoming.harnesses.filter((item) => typeof item !== 'string' || !ARM_NAMES.includes(item))
     if (unknown.length) throw new Error(`unknown harness(es): ${unknown.join(', ')} (known: ${ARM_NAMES.join(', ')})`)
   }
+  if ('groups' in incoming) {
+    if (!Array.isArray(incoming.groups)) throw new Error('auto setting "groups" must be an array')
+    const unknown = incoming.groups.filter((item) => typeof item !== 'string' || !GROUP_NAMES.includes(item))
+    if (unknown.length) throw new Error(`unknown group(s): ${unknown.join(', ')} (known: ${GROUP_NAMES.join(', ')})`)
+  }
   if ('modelPlan' in incoming && !MODEL_PLANS.includes(incoming.modelPlan)) {
     throw new Error(`modelPlan must be one of premium, balanced, free or null, got ${String(incoming.modelPlan)}`)
   }
   const prior = readAutoSettings(home)
   const next = {
     harnesses: prior.harnesses ?? ['dsh'],
+    groups: prior.groups ?? null,
     modelPlan: prior.modelPlan ?? null,
     at: now,
     by,
     reason: reason ?? null,
   }
   if ('harnesses' in incoming) next.harnesses = cleanHarnesses(incoming.harnesses) ?? next.harnesses
+  if ('groups' in incoming) next.groups = cleanGroups(incoming.groups)
   if ('modelPlan' in incoming) next.modelPlan = incoming.modelPlan
   ensureDir(home)
   writeJsonAtomic(autoPath(home), next)
@@ -126,7 +163,7 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
     by,
     reason: reason ?? null,
     patch: Object.fromEntries(Object.keys(incoming).map((key) => [key, incoming[key] ?? null])),
-    state: { harnesses: next.harnesses, modelPlan: next.modelPlan },
+    state: { harnesses: next.harnesses, groups: next.groups, modelPlan: next.modelPlan },
   })
   return next
 }
@@ -144,15 +181,20 @@ export function applyAutoSettings(config, auto) {
   if (!dispatch) return config
   const harnesses = auto.harnesses ?? dispatch.harnesses
   const plan = auto.modelPlan ?? dispatch.models?.plan ?? null
+  const groups = narrowGroups(dispatch.models?.groups, auto.groups)
   // Compare by value, not by array identity: the file always hands back a fresh
   // array, so an identity check would report a change on every round.
   const current = Array.isArray(dispatch.harnesses) ? dispatch.harnesses : null
-  const same =
+  const sameHarnesses =
     Array.isArray(harnesses) &&
     current !== null &&
     harnesses.length === current.length &&
     harnesses.every((item, index) => item === current[index])
-  if (same && plan === (dispatch.models?.plan ?? null)) return config
+  // `narrowGroups` answers null when the page did not narrow anything, so the
+  // "unchanged" test is "no narrowing asked for", not a comparison of tables:
+  // comparing a fresh table by identity reported a change on every round.
+  const sameGroups = groups === null
+  if (sameHarnesses && sameGroups && plan === (dispatch.models?.plan ?? null)) return config
   return {
     ...config,
     session: {
@@ -160,10 +202,26 @@ export function applyAutoSettings(config, auto) {
       dispatch: {
         ...dispatch,
         harnesses,
-        models: { ...dispatch.models, plan },
+        models: { ...dispatch.models, plan, ...(groups ? { groups } : {}) },
       },
     },
   }
+}
+
+/**
+ * The group table with the page's switches applied.
+ *
+ * `null` (nothing saved) keeps the table as it was. A saved list narrows it; a
+ * saved list that names nothing this install offers is answered with the table
+ * unchanged, because an empty table would make every role resolve to a bare
+ * string and route nothing at all.
+ */
+function narrowGroups(table, wanted) {
+  if (!Array.isArray(wanted) || !wanted.length) return null
+  const base = table && typeof table === 'object' && Object.keys(table).length ? table : null
+  if (!base) return null
+  const kept = Object.fromEntries(Object.entries(base).filter(([name]) => wanted.includes(name)))
+  return Object.keys(kept).length ? kept : null
 }
 
 /** Read the Auto preferences and fold them into a config, in one call. */

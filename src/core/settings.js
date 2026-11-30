@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { appendJsonl, writeJsonAtomic } from './atomic.js'
 import { ensureDir } from './paths.js'
+import { applyAutoSettings, readAutoSettings } from '../dispatch/auto-settings.js'
 
 export const SETTINGS_FILE = 'settings.json'
 export const SETTINGS_LOG = 'settings.jsonl'
@@ -122,14 +123,20 @@ export function dispatchFromSettings(home, fallback = false) {
 }
 
 export function roundConfigWithSettings(config, home) {
-  const planMode = planModeFromSettings(home, config?.loopPolicy?.planMode)
-  const dispatchOn = dispatchFromSettings(home, config?.session?.dispatch?.enabled === true)
-  const samePlan = planMode === config?.loopPolicy?.planMode
-  const sameDispatch = dispatchOn === (config?.session?.dispatch?.enabled === true)
-  if (samePlan && sameDispatch) return config
+  // The Auto page's switches are preferences about *this install*, and a round
+  // used to be planned from the config alone: the page could say "only codex and
+  // these two groups" while every round still offered all five harnesses and all
+  // three groups. Folding them in here (rather than in the panel) is what makes
+  // the page a statement about work and not a dashboard about itself.
+  const withAuto = applyAutoSettings(config, readAutoSettings(home))
+  const planMode = planModeFromSettings(home, withAuto?.loopPolicy?.planMode)
+  const dispatchOn = dispatchFromSettings(home, withAuto?.session?.dispatch?.enabled === true)
+  const samePlan = planMode === withAuto?.loopPolicy?.planMode
+  const sameDispatch = dispatchOn === (withAuto?.session?.dispatch?.enabled === true)
+  if (samePlan && sameDispatch) return withAuto
   return {
-    ...config,
-    loopPolicy: { ...(config.loopPolicy || {}), planMode },
-    session: { ...(config.session || {}), dispatch: { ...(config.session?.dispatch || {}), enabled: dispatchOn } },
+    ...withAuto,
+    loopPolicy: { ...(withAuto.loopPolicy || {}), planMode },
+    session: { ...(withAuto.session || {}), dispatch: { ...(withAuto.session?.dispatch || {}), enabled: dispatchOn } },
   }
 }

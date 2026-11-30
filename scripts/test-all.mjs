@@ -522,6 +522,11 @@ const standing = [
   'tests/self58/a-stage-plan-picks-a-harness-per-stage.test.mjs',
   'tests/self58/the-dispatch-toggle-is-a-setting.test.mjs',
   'tests/self58/the-composer-has-two-pills.test.mjs',
+  // The Auto page is a statement about the round it configures: what the page
+  // saves (groups, harness whitelist) has to reach the next round's config, and
+  // a role pointing at a switched-off group has to fall through, not send the
+  // group's name to the gateway as a model.
+  'tests/self58/the-auto-page-changes-the-round.test.mjs',
   // The board page is the surface the host renders itself: the composer
   // switches live in a client bundle this host never boots.
   'tests/self59/the-board-page-is-served-by-the-host.test.mjs',

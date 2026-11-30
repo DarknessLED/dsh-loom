@@ -105,20 +105,22 @@ function mount(transform = (text) => text, reactImpl = react) {
   const names = seats.map((seat) => seat.name)
   assert.deepEqual(
     names,
-    ['conversation.input.left', 'main', 'conversation.session.header.utilities', 'sidebar.panellist'],
-    'four seats, in the order they are declared',
+    ['conversation.input.model.options', 'conversation.view', 'main', 'conversation.session.header.utilities', 'sidebar.panellist'],
+    'five seats, in the order they are declared',
   )
-  assert.equal(seats[0].id, 'dsh-loom-pills', 'the composer seat is the two switches')
-  assert.equal(seats[2].id, 'dsh-loom-status', 'the header seat is the loop chip')
-  assert.equal(seats[3].id, 'dsh-loom', 'the sidebar seat is the RSI panel entry')
-  ok('the client half mounts the switches, the panel, the header chip and the sidebar entry')
+  assert.equal(seats[0].id, 'dsh-loom-switches', 'the model-menu seat is the two switches')
+  assert.equal(seats[1].id, 'dsh-loom-auto', 'the conversation tab is the Auto view')
+  assert.equal(seats[2].id, 'dsh-loom', 'the main seat is the RSI panel')
+  assert.equal(seats[3].id, 'dsh-loom-status', 'the header seat is the loop chip')
+  assert.equal(seats[4].id, 'dsh-loom', 'the sidebar seat is the RSI panel entry')
+  ok('the client half mounts the switches, the view, the panel, the header chip and the sidebar entry')
 }
 
 // 2. The bundle still requires nothing but react: the host loads it into a page,
 //    so an import of a bundler package would be a blank panel, not an error.
 {
   const { seats } = mount()
-  assert.equal(seats.length, 4)
+  assert.equal(seats.length, 5)
   ok('the bundle stays a lazy-CJS module over react alone')
 }
 
@@ -130,7 +132,7 @@ function mount(transform = (text) => text, reactImpl = react) {
   let threw = false
   try {
     service.inject('generator probe', function* () {
-      yield service.register({ name: 'conversation.input.left', id: 'never' }, () => null)
+      yield service.register({ name: 'conversation.input.model.options', id: 'never' }, () => null)
     })
   } catch {
     threw = true
@@ -151,13 +153,16 @@ function mount(transform = (text) => text, reactImpl = react) {
   const { seats } = mount((text) => text, older)
   assert.deepEqual(
     seats.map((seat) => seat.name),
-    ['conversation.input.left', 'main', 'conversation.session.header.utilities', 'sidebar.panellist'],
+    ['conversation.input.model.options', 'conversation.view', 'main', 'conversation.session.header.utilities', 'sidebar.panellist'],
     'every seat still registers: registration no longer builds the view',
   )
-  const header = seats[2].render({})
+  const header = seats.find((seat) => seat.name === 'conversation.session.header.utilities').render({})
   assert.equal(header, null, 'the header chip that needs useRef renders nothing instead of throwing')
-  assert.ok(seats[0].render({}), 'the composer switches still render')
-  assert.ok(seats[3].render({ size: 18 }), 'the sidebar glyph still renders at the size its owner asks for')
+  assert.ok(seats.find((seat) => seat.name === 'conversation.input.model.options').render({}), 'the composer switches still render')
+  assert.ok(
+    seats.find((seat) => seat.name === 'sidebar.panellist').render({ size: 18 }),
+    'the sidebar glyph still renders at the size its owner asks for',
+  )
   ok('a throwing view costs its own output and no other seat')
 }
 
@@ -171,10 +176,13 @@ function mount(transform = (text) => text, reactImpl = react) {
   for (const seat of seats) {
     assert.equal(typeof seat.render, 'function', `${seat.name} registers a renderer`)
   }
-  const panel = seats[1].render({})
+  const at = (name) => seats.find((seat) => seat.name === name)
+  const panel = at('main').render({})
   assert.equal(typeof panel, 'object', 'the main panel renderer returns an element, not a component')
   assert.equal(typeof panel.type, 'function', 'and that element still mounts the panel component')
-  const glyph = seats[3].render({ size: 18 })
+  const view = at('conversation.view').render({})
+  assert.equal(typeof view, 'object', 'the 编排 tab renderer returns an element too')
+  const glyph = at('sidebar.panellist').render({ size: 18 })
   assert.equal(glyph.props.size, 18, 'the sidebar glyph takes its size from the owner that renders it')
   ok('every seat is a renderer that returns an element')
 }

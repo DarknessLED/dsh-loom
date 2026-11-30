@@ -2694,6 +2694,10 @@ window.__ModuleLoader__.load({
         )
       }
 
+      function busyNow(box) {
+        return box && box.busy ? box.busy : null
+      }
+
       return function LoomPanel() {
         var s = useState({ loading: true, data: null, error: null, busy: null })
         var box = s[0]
@@ -3674,29 +3678,40 @@ window.__ModuleLoader__.load({
     //
     // Styling is inline and token-free on purpose: the composer is not inside
     // `loom-root`, so the panel's custom properties are not in scope here.
-    function Pills(react) {
+    function MenuSwitches(react) {
       var h = react.createElement
       var useState = react.useState
       var useEffect = react.useEffect
       var useCallback = react.useCallback
 
-      var CAP = {
-        display: 'inline-flex',
+      // A row inside the model menu, not a chip beside it: the host's own
+      // options are label-left / value-right rows, and a control that keeps the
+      // composer's pill shape inside that list reads as a different kind of
+      // thing. Same switch, same state, drawn where it was asked to live.
+      var ROW = {
+        display: 'flex',
         alignItems: 'center',
-        gap: '7px',
-        height: '22px',
-        padding: '0 4px',
-        marginRight: '6px',
+        justifyContent: 'space-between',
+        gap: '10px',
+        width: '100%',
+        boxSizing: 'border-box',
+        padding: '6px 8px',
         border: '0',
-        borderRadius: '8px',
+        borderRadius: '6px',
         background: 'transparent',
         color: 'inherit',
         font: 'inherit',
-        fontSize: '12px',
+        fontSize: '13px',
         lineHeight: '20px',
+        textAlign: 'left',
         cursor: 'pointer',
-        whiteSpace: 'nowrap',
-        verticalAlign: 'middle',
+      }
+      var ROW_LEFT = { display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: '0' }
+      var ROW_STATE = {
+        display: 'inline-block',
+        fontSize: '12px',
+        lineHeight: '18px',
+        color: 'var(--dsw-alias-text-secondary, rgba(127,127,127,.92))',
       }
 
       // A switch, not a badge: a pill track with a knob that slides to the side
@@ -3865,13 +3880,16 @@ window.__ModuleLoader__.load({
 
         return h(
           'div',
-          { key: 'loom-pills', style: { display: 'inline-flex', alignItems: 'center' } },
+          {
+            key: 'loom-switches',
+            style: { display: 'flex', flexDirection: 'column', width: '100%' },
+          },
           h(
             'button',
             {
               key: 'rsi',
               type: 'button',
-              style: CAP,
+              style: ROW,
               role: 'switch',
               'aria-checked': rsiOn,
               'aria-label': 'RSI',
@@ -3881,7 +3899,12 @@ window.__ModuleLoader__.load({
                 send('rsi', { action: rsiOn ? 'disable' : 'enable', reason: 'composer pill' })
               },
             },
-            h('span', { key: 'label' }, box.busy === 'rsi' ? '…' : 'RSI'),
+            h(
+              'span',
+              { key: 'left', style: ROW_LEFT },
+              h('span', { key: 'label' }, box.busy === 'rsi' ? '…' : 'RSI'),
+              h('span', { key: 'state', style: ROW_STATE }, rsiOn ? '开' : '关'),
+            ),
             track(rsiOn),
           ),
           h(
@@ -3889,7 +3912,7 @@ window.__ModuleLoader__.load({
             {
               key: 'dispatch',
               type: 'button',
-              style: CAP,
+              style: ROW,
               role: 'switch',
               'aria-checked': dispatchOn,
               'aria-label': 'Auto',
@@ -3899,8 +3922,254 @@ window.__ModuleLoader__.load({
                 send('dispatch', { action: 'dispatch', enabled: !dispatchOn, reason: 'composer pill' })
               },
             },
-            h('span', { key: 'label' }, box.busy === 'dispatch' ? '…' : 'Auto'),
+            h(
+              'span',
+              { key: 'left', style: ROW_LEFT },
+              h('span', { key: 'label' }, box.busy === 'dispatch' ? '…' : 'Auto'),
+              h('span', { key: 'state', style: ROW_STATE }, dispatchOn ? '开' : '关'),
+            ),
             track(dispatchOn),
+          ),
+        )
+      }
+    }
+
+    // The conversation's own "编排" tab. The composer switches say whether
+    // Auto runs; this is the page that says what Auto would do -- which
+    // harness each role gets, which routing groups are allowed, and which
+    // harnesses exist on this disk at all. It reads the same JSON route as
+    // every other view, so the tab and the settings page cannot disagree.
+    function AutoView(react) {
+      var h = react.createElement
+      var useState = react.useState
+      var useEffect = react.useEffect
+      var useCallback = react.useCallback
+
+      var BRAND = 'var(--dsw-alias-brand-primary, #4D6BFE)'
+      var MUTED = 'var(--dsw-alias-text-secondary, rgba(127,127,127,.92))'
+      var LINE = 'var(--dsw-alias-border-subtle, rgba(127,127,127,.2))'
+      var CARD = {
+        border: '1px solid ' + LINE,
+        borderRadius: '10px',
+        padding: '10px 12px',
+        minWidth: '0',
+      }
+      var CHIP = {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        padding: '1px 8px',
+        borderRadius: '999px',
+        border: '1px solid ' + LINE,
+        fontSize: '12px',
+        lineHeight: '20px',
+        whiteSpace: 'nowrap',
+      }
+      var H2 = { fontSize: '12px', fontWeight: '600', letterSpacing: '.02em', color: MUTED, margin: '16px 0 8px' }
+
+      return function LoomAutoView() {
+        var s = useState({ loading: true, error: null, data: null, busy: null })
+        var box = s[0]
+        var setBox = s[1]
+
+        var read = useCallback(function () {
+          fetch(ROUTE, { headers: { accept: 'application/json' }, cache: 'no-store' })
+            .then(function (r) {
+              if (!r.ok) throw new Error('HTTP ' + r.status)
+              return r.json()
+            })
+            .then(function (data) {
+              setBox({ loading: false, error: null, data: data, busy: null })
+            })
+            .catch(function (err) {
+              setBox(function (prev) {
+                return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null }
+              })
+            })
+        }, [])
+
+        useEffect(function () {
+          read()
+        }, [read])
+
+        var send = useCallback(
+          function (tag, body) {
+            setBox(function (prev) {
+              return { loading: false, error: prev.error, data: prev.data, busy: tag }
+            })
+            fetch(ROUTE, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(Object.assign({ reason: 'auto view' }, body)),
+            })
+              .then(function (r) {
+                return r.json().then(function (payload) {
+                  if (!r.ok) throw new Error(String(payload && payload.error ? payload.error : 'HTTP ' + r.status))
+                  return payload
+                })
+              })
+              .then(function () {
+                read()
+              })
+              .catch(function (err) {
+                setBox(function (prev) {
+                  return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null }
+                })
+              })
+          },
+          [read],
+        )
+
+        var data = box.data
+        var auto = (data && data.auto) || null
+        var dispatch = (data && data.dispatch) || {}
+        var on = !!(data && data.dispatch && data.dispatch.enabled === true)
+        var roles = (auto && auto.roles) || []
+        var allowed = (auto && auto.harnesses) || []
+        var every = (auto && auto.allHarnesses) || allowed
+        var info = (auto && auto.harnessInfo) || {}
+        var groups = (auto && auto.allGroups) || auto.models || {}
+        var chosenGroups = (auto && auto.saved && auto.saved.groups) || Object.keys(groups)
+        var autoOn = !!(auto && auto.enabled)
+        var planSource = (auto && auto.planSource) || dispatch.planSource || 'static'
+
+        if (box.loading && !data) {
+          return h('div', { style: { padding: '18px 4px', color: MUTED } }, '正在读取…')
+        }
+        return h(
+          'div',
+          { style: { padding: '2px 2px 24px', maxWidth: '760px' } },
+          h(
+            'div',
+            { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' } },
+            h('div', { style: { fontSize: '15px', fontWeight: '600' } }, '编排'),
+            h(
+              'div',
+              { style: { fontSize: '12px', color: MUTED } },
+              'Auto ' + (autoOn ? '开着' : '关着') + ' · 规划来源 ' + (planSource === 'ssf' ? 'spec-superflow' : '实测表') +
+                ' · 执行 ' + (dispatch.armExecution === 'execute' ? '开' : '关'),
+            ),
+          ),
+          box.error ? h('div', { style: { color: 'var(--dsw-alias-text-danger, #c0392b)', fontSize: '12px', marginTop: '8px' } }, box.error) : null,
+
+          h('div', { style: H2 }, '开局先规划：每个角色交给谁'),
+          h(
+            'div',
+            { style: { ...CARD, display: 'flex', flexDirection: 'column', gap: '2px' } },
+            roles.length
+              ? roles.map(function (row) {
+                  var note = [row.why, row.harnessNote].filter(Boolean).join(' · ')
+                  var wanted = row.harnessWanted && row.harnessWanted !== row.harness ? '（本来要给 ' + row.harnessWanted + '）' : ''
+                  return h(
+                    'div',
+                    {
+                      key: 'role-' + row.role,
+                      style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '7px 0', borderBottom: '1px solid ' + LINE },
+                    },
+                    h('span', { className: 'loom-vrole', style: { width: '76px', fontWeight: '600', fontSize: '13px' } }, row.role),
+                    h('span', { style: { ...CHIP, color: BRAND, borderColor: BRAND } }, row.harness),
+                    h('span', { style: { color: MUTED, fontSize: '12px' } }, '→'),
+                    h('span', { style: CHIP }, row.group || row.model || 'pinned'),
+                    h('span', { style: { fontSize: '12px', color: MUTED, minWidth: '0' } }, '实测 ' + (row.measuredArm || '—') + wanted),
+                    note ? h('div', { style: { flexBasis: '100%', fontSize: '12px', color: MUTED } }, note) : null,
+                  )
+                })
+              : h('div', { style: { fontSize: '13px', color: MUTED } }, '还没有读到角色表。'),
+          ),
+
+          h('div', { style: H2 }, '可用 harness（这台机器上）'),
+          h(
+            'div',
+            { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(168px, 1fr))', gap: '8px' } },
+            every.map(function (arm) {
+              var enabled = allowed.indexOf(arm) >= 0
+              var meta = info[arm] || {}
+              var installed = meta.routable !== false
+              return h(
+                'div',
+                { key: 'h-' + arm, style: { ...CARD, display: 'flex', flexDirection: 'column', gap: '4px' } },
+                h(
+                  'div',
+                  { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
+                  h('span', { style: { fontWeight: '600', fontSize: '13px' } }, arm),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      role: 'switch',
+                      'aria-checked': enabled,
+                      disabled: busyNow(box) === 'harness:' + arm || arm === 'dsh',
+                      onClick: function () {
+                        send('harness', { action: 'harness', arm: arm, enabled: !enabled })
+                      },
+                      style: {
+                        border: '1px solid ' + (enabled ? BRAND : LINE),
+                        background: enabled ? BRAND : 'transparent',
+                        color: enabled ? '#fff' : 'inherit',
+                        borderRadius: '999px',
+                        padding: '0 8px',
+                        fontSize: '11px',
+                        lineHeight: '18px',
+                        cursor: arm === 'dsh' ? 'default' : 'pointer',
+                      },
+                    },
+                    arm === 'dsh' ? '内置' : enabled ? '可用' : '停用',
+                  ),
+                ),
+                h('div', { style: { fontSize: '12px', color: installed ? MUTED : 'var(--dsw-alias-text-danger, #c0392b)' } }, installed ? '已安装' : '未安装'),
+                meta.reason ? h('div', { style: { fontSize: '11px', color: MUTED, lineHeight: '15px' } }, meta.reason) : null,
+              )
+            }),
+          ),
+
+          h('div', { style: H2 }, '可用模型（magpie 路由组）'),
+          h(
+            'div',
+            { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
+            Object.keys(groups).map(function (name) {
+              var enabled = chosenGroups.indexOf(name) >= 0
+              return h(
+                'button',
+                {
+                  key: 'g-' + name,
+                  type: 'button',
+                  role: 'switch',
+                  'aria-checked': enabled,
+                  disabled: busyNow(box) === 'group:' + name,
+                  title: groups[name],
+                  onClick: function () {
+                    send('group', { action: 'group', group: name, enabled: !enabled })
+                  },
+                  style: {
+                    display: 'inline-flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    gap: '1px',
+                    padding: '6px 10px',
+                    borderRadius: '10px',
+                    border: '1px solid ' + (enabled ? BRAND : LINE),
+                    background: 'transparent',
+                    color: 'inherit',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  },
+                },
+                h('span', { style: { fontSize: '13px', fontWeight: '600', color: enabled ? BRAND : 'inherit' } }, name),
+                h('span', { style: { fontSize: '11px', color: MUTED } }, groups[name]),
+              )
+            }),
+          ),
+
+          h(
+            'div',
+            { style: { marginTop: '18px', fontSize: '12px', color: MUTED } },
+            '模型只走 magpie 的路由组：具体模型由网关按组挑。' +
+              '关掉一个组之后，指着它的角色会落到下一个候选，不会把组名当模型名发给网关。',
+          ),
+          h(
+            'div',
+            { style: { marginTop: '6px', fontSize: '12px' } },
+            h('a', { href: '/dsh-loom/board', target: '_blank', rel: 'noreferrer' }, '完整面板 →'),
           ),
         )
       }
@@ -4219,13 +4488,29 @@ window.__ModuleLoader__.load({
             console.error('[loom] ' + slot + ' inject failed: ' + error)
           }
         }
-        // The composer's left tool row holds the permission control; the two
-        // switches go beside it. `order` keeps them after the host's own
-        // controls rather than in front of them.
+        // Components are built once per mount and reused: `seat` runs its
+        // factory on every render, and a factory that returned a fresh
+        // component type each time would remount (and refetch) on every tick.
+        var built = {}
+        function once(key, make) {
+          if (!built[key]) built[key] = make()
+          return built[key]
+        }
+        // The two switches live in the model menu, under the reasoning-effort
+        // rows: that is where a client puts session-wide options, and a row
+        // there is read as "this is part of how the session runs" rather than
+        // as a second, smaller toolbar beside the permission control.
         seat(
-          'conversation.input.left',
-          { name: 'conversation.input.left', id: 'dsh-loom-pills', order: 40, label: () => 'RSI / Auto' },
-          () => Pills(react),
+          'conversation.input.model.options',
+          { name: 'conversation.input.model.options', id: 'dsh-loom-switches', order: 90, label: () => 'RSI' },
+          () => react.createElement(once('switches', () => MenuSwitches(react))),
+        )
+        // The conversation's own tab, next to 对话/轨迹/上下文/编队/统计: the page
+        // that says what Auto would do, not just whether it is on.
+        seat(
+          'conversation.view',
+          { name: 'conversation.view', id: 'dsh-loom-auto', order: 60, label: () => '编排' },
+          () => react.createElement(once('auto', () => AutoView(react))),
         )
         seat('main', { name: 'main', key: PANEL_KEY }, () => react.createElement(PanelView))
         // The header's chip: a third way in, for a window too narrow to keep the
@@ -4280,7 +4565,8 @@ window.__ModuleLoader__.load({
       Panel: Panel,
       Card: Card,
       Research: Research,
-      Pills: Pills,
+      MenuSwitches: MenuSwitches,
+      AutoView: AutoView,
       overview: overview,
       metrics: metrics,
       pending: pending,

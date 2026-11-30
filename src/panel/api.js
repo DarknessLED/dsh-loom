@@ -9,9 +9,9 @@ import { applyApprovalEffects, applyRejectionEffects } from '../runtime/decision
 import { claimHeadline, filesInClaim } from '../knowledge/impact.js'
 import { describeEnd } from '../report/end.js'
 import { compareResearchArms, compareResearchFleet } from '../loop/research-trial.js'
-import { ARMS, STAGES, allowedHarnesses, modelFor, modelGroupFor, routingTable } from '../dispatch/stage-plan.js'
+import { ARMS, MODEL_GROUPS, STAGES, allowedHarnesses, modelFor, modelGroupFor, routingTable } from '../dispatch/stage-plan.js'
 import { autoConfig, toggleHarness, writeAutoSettings } from '../dispatch/auto-settings.js'
-import { ARM_NAMES } from '../dispatch/arms.js'
+import { ARM_NAMES, cliRoute } from '../dispatch/arms.js'
 import { panelRoute } from './route.js'
 
 /**
@@ -466,7 +466,27 @@ export function panelState({ runtime, config } = {}) {
     },
     auto: {
       ...routingTable(auto.config),
-      saved: { harnesses: auto.auto?.harnesses ?? null, modelPlan: auto.auto?.modelPlan ?? null },
+      saved: {
+        harnesses: auto.auto?.harnesses ?? null,
+        groups: auto.auto?.groups ?? null,
+        modelPlan: auto.auto?.modelPlan ?? null,
+      },
+      // Every group the gateway can route to, including the ones the page has
+      // switched off: a page that only lists what is already on cannot show a
+      // person what they turned off.
+      allGroups: { ...MODEL_GROUPS },
+      // Whether each harness is actually on this disk, so the page can draw the
+      // same distinction ccgui's settings page draws: named vs installable.
+      harnessInfo: Object.fromEntries(
+        ARM_NAMES.map((arm) => {
+          try {
+            const route = cliRoute(arm)
+            return [arm, { routable: route?.routable === true, reason: route?.reason ?? null }]
+          } catch {
+            return [arm, { routable: false, reason: 'the route could not be read' }]
+          }
+        }),
+      ),
       // Every harness the loop can start, so a page can offer the ones this
       // install has switched off rather than only the ones it already allows.
       allHarnesses: [...ARM_NAMES],
@@ -482,10 +502,10 @@ export function panelState({ runtime, config } = {}) {
 /** The saved Auto preferences, or the defaults when there is no home to read. */
 function readAutoPreference(runtime) {
   try {
-    if (!runtime?.home) return { harnesses: null, modelPlan: null, valid: true }
-    return autoConfig(runtime.home, {}).auto ?? { harnesses: null, modelPlan: null, valid: true }
+    if (!runtime?.home) return { harnesses: null, groups: null, modelPlan: null, valid: true }
+    return autoConfig(runtime.home, {}).auto ?? { harnesses: null, groups: null, modelPlan: null, valid: true }
   } catch {
-    return { harnesses: null, modelPlan: null, valid: true }
+    return { harnesses: null, groups: null, modelPlan: null, valid: true }
   }
 }
 
@@ -532,6 +552,17 @@ export function panelAction({ runtime, config }, body) {
     const on = body.enabled === true || body.on === true
     const next = toggleHarness(current, arm, on)
     writeAutoSettings(runtime.home, { harnesses: next }, { by: 'human:panel', reason: body.reason ?? null })
+    return { ok: true, auto: panelState({ runtime, config }).auto }
+  }
+  if (action === 'group') {
+    // A switched-off group stays in the file as 'off' by being absent from the
+    // list; the whole list is replaced on each click so two tabs cannot merge
+    // into a state neither of them showed.
+    const current = readAutoPreference(runtime).groups ?? Object.keys(MODEL_GROUPS)
+    const name = String(body.group ?? '')
+    const on = body.enabled === true || body.on === true
+    const next = on ? [...new Set([...current, name])] : current.filter((item) => item !== name)
+    writeAutoSettings(runtime.home, { groups: next }, { by: 'human:panel', reason: body.reason ?? null })
     return { ok: true, auto: panelState({ runtime, config }).auto }
   }
   if (action === 'modelPlan') {

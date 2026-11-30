@@ -22,20 +22,23 @@ import { ok, done } from '../chaos/fixture.mjs'
 
 const source = readFileSync(new URL('../../client/index.js', import.meta.url), 'utf8')
 
-// 1. The row the switches live in is the composer's left tool slot, not the sidebar.
+// 1. The rows live in the model menu, under the reasoning-effort options: the
+//    place a client puts session-wide choices. They are not a second toolbar
+//    beside the permission control, and not a pair of chips in it.
 {
-  assert.match(source, /seat\(\s*'conversation\.input\.left'/, 'the switches are registered where the operator asked')
-  assert.match(source, /name: 'conversation\.input\.left'/, 'through a registration naming that slot')
-  ok('the switches register into the composer tool row')
+  assert.match(source, /seat\(\s*'conversation\.input\.model\.options'/, 'the switches are registered in the model menu')
+  assert.match(source, /name: 'conversation\.input\.model\.options'/, 'through a registration naming that slot')
+  assert.match(source, /id: 'dsh-loom-switches'/, 'under their own id, so the menu can find them')
+  ok('the switches register under the model dropdown')
 }
 
 // 2. Two switches with the operator's names, and the second one is called Auto.
 {
-  assert.match(source, /function Pills\(react\)/, 'the switches are one component family')
+  assert.match(source, /function MenuSwitches\(react\)/, 'the switches are one component family')
   assert.match(source, /'RSI'/, 'the loop switch is called RSI')
   assert.match(source, /'Auto'/, 'the second switch is called Auto')
   assert.doesNotMatch(source, /'调度'/, 'the old label is gone, not kept beside the new one')
-  assert.match(source, /label: \(\) => 'RSI \/ Auto'/, 'and the slot label names both')
+  assert.match(source, /label: \(\) => 'RSI'/, 'and the menu entry is labelled like the rest of the menu')
   ok('the two switches are RSI and Auto')
 }
 
@@ -52,14 +55,18 @@ const source = readFileSync(new URL('../../client/index.js', import.meta.url), '
 
 // 4. The state is a sliding knob on a pill track, and on is the host accent.
 {
-  // Scoped to the Pills component: the panel has its own switches, and a switch
-  // somewhere else in the file would make this assertion say nothing about these.
-  const pills = source.slice(source.indexOf('function Pills(react)'))
+  // Scoped to the switches component: the panel has its own switches, and a
+  // switch somewhere else in the file would make this assertion say nothing.
+  const pills = source.slice(source.indexOf('function MenuSwitches(react)'))
   const body = pills.slice(0, pills.indexOf('function apply(ctx)'))
   assert.match(body, /role: 'switch'/, 'each control announces itself as a switch')
   assert.match(body, /'aria-checked': rsiOn/, 'with the loop state exposed to assistive tech')
   assert.match(body, /'aria-checked': dispatchOn/, 'and the Auto state too')
-  assert.match(body, /borderRadius: '999px'/, 'the track is a pill')
+  // A menu row is label-left / value-right; a chip that kept the composer's
+  // inline shape inside that list would read as a different kind of control.
+  assert.match(body, /justifyContent: 'space-between'/, 'the row puts the label left and the switch right')
+  assert.match(body, /width: '100%'/, 'and it fills the menu it sits in')
+  assert.match(body, /borderRadius: '999px'/, 'the track itself is still a pill')
   assert.match(body, /function track\(on\)/, 'one track renderer for both')
   assert.match(body, /transform: on \? KNOB_ON : KNOB_OFF/, 'the knob moves to the side it is on')
   assert.match(body, /KNOB_ON = 'translateX\(13px\)'/, 'and the on side is the right one')

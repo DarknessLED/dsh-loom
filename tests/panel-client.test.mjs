@@ -97,15 +97,21 @@ check('apply injects the slots service once', () => {
   assert.deepEqual(injects, [['slots']])
 })
 
-check('apply registers the sidebar entry, the main panel, the header chip and the composer pills', () => {
-  assert.deepEqual(
-    slots.map((s) => s.name).sort(),
-    ['conversation.input.left', 'conversation.session.header.utilities', 'main', 'sidebar.panellist'],
-  )
-  const pills = registered.find((r) => r.name === 'conversation.input.left')
-  assert.ok(pills, 'the composer row got a registration, not just a name')
-  assert.equal(pills.id, 'dsh-loom-pills', 'the pills are one entry, not two')
-  assert.equal(typeof pills.label, 'function', 'and they are labelled like the panel is')
+check('apply registers the sidebar entry, the main panel, the header chip, the model-menu rows and the 编排 view', () => {
+  assert.deepEqual(slots.map((s) => s.name).sort(), [
+    'conversation.input.model.options',
+    'conversation.session.header.utilities',
+    'conversation.view',
+    'main',
+    'sidebar.panellist',
+  ])
+  const rows = registered.find((r) => r.name === 'conversation.input.model.options')
+  assert.ok(rows, 'the two switches got a registration, not just a name')
+  assert.equal(rows.id, 'dsh-loom-switches', 'the switches are one entry, not two')
+  assert.equal(typeof rows.label, 'function', 'and they are labelled like the panel is')
+  const view = registered.find((r) => r.name === 'conversation.view')
+  assert.ok(view, 'the 编排 tab is a conversation view')
+  assert.equal(view.id, 'dsh-loom-auto')
 })
 
 check('the main panel is a component factory', () => {

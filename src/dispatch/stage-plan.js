@@ -245,24 +245,51 @@ export function resolveModel(choice, config) {
 export function modelChoiceFor(stage, config) {
   const models = config?.session?.dispatch?.models
   const canonical = canonicalStage(stage) ?? stage
+  // Any group the install actually offers, not just the two the A/B was first
+  // written for: `balanced` is the gateway's own split and was silently ignored
+  // because this line listed its siblings by name.
+  const table = models?.groups && typeof models.groups === 'object' ? models.groups : MODEL_GROUPS
+  const offered = Object.keys(table)
+  // A page may switch a group off, which narrows `table`. A role that names a
+  // switched-off group must fall through to the next thing it names rather than
+  // hand the gateway the word "premium" as if it were a model slug -- that is
+  // the difference between "this group is off" and "this group is a model".
+  const switchedOff = new Set(
+    Object.entries(MODEL_GROUPS)
+      .filter(([name]) => !offered.includes(name))
+      .map(([, slug]) => slug),
+  )
+  const usable = (choice) => {
+    if (typeof choice !== 'string' || !choice.trim()) return false
+    const name = choice.trim()
+    // A group name is usable only while the page still offers that group. The
+    // gateway would take "premium" as a model slug and answer with an unknown
+    // model, which reads as a transport failure rather than a switched-off
+    // group -- so the fall-through has to happen here.
+    if (Object.prototype.hasOwnProperty.call(MODEL_GROUPS, name)) {
+      return Object.prototype.hasOwnProperty.call(table, name)
+    }
+    if (Object.prototype.hasOwnProperty.call(table, name)) return true
+    if (switchedOff.has(name)) return false
+    return true
+  }
   // A whole-install override, used to run the same work through the free group
   // and then the premium one. It is a test knob, so it sits above everything and
   // is named after what it is: a plan, not a role's preference.
   const plan = typeof models?.plan === 'string' ? models.plan.trim() : ''
-  // Any group the install actually offers, not just the two the A/B was first
-  // written for: `balanced` is the gateway's own split and was silently ignored
-  // because this line listed its siblings by name.
-  const offered = Object.keys(models?.groups && typeof models.groups === 'object' ? models.groups : MODEL_GROUPS)
   if (plan && offered.includes(plan)) return plan
   const perRole = models?.perRole && typeof models.perRole === 'object' ? models.perRole : {}
   const perStage = models?.perStage && typeof models.perStage === 'object' ? models.perStage : {}
   // The role's own intent sits between the install's two overrides and its
   // default: an install that never mentioned models still gets "the strong group
   // for writing, the free one for checking", because that is what the role means.
-  const named = [perRole[canonical], perStage[canonical], ROLE_MODEL_GROUPS[canonical], models?.default].find(
-    (v) => typeof v === 'string' && v.trim(),
-  )
-  return named ? named.trim() : null
+  const named = [perRole[canonical], perStage[canonical], ROLE_MODEL_GROUPS[canonical], models?.default].find(usable)
+  if (named) return named.trim()
+  // Nothing the role wanted survived the page's switches. The plan still has to
+  // hand the transport something it can route, so it takes the first group this
+  // install offers -- deterministic, visible in the same payload, and better
+  // than a null that reads as "no model chosen".
+  return offered.length ? offered[0] : null
 }
 
 export function modelFor(stage, config) {
