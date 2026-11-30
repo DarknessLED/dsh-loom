@@ -86,7 +86,11 @@ check('client bundle only requires react', () => {
 
 check('client exports apply and inject', () => {
   assert.equal(typeof captured.module.apply, 'function')
-  assert.deepEqual(captured.module.inject, [])
+  // The loader hands a dynamic Client half only the services it names here.
+  // An empty list left `ctx.slots` undefined on this host, so every seat
+  // silently failed to register -- the pills, the sidebar icon and the header
+  // chip all vanished with nothing thrown.
+  assert.deepEqual(captured.module.inject, ['slots'])
 })
 
 check('apply injects the slots service once', () => {

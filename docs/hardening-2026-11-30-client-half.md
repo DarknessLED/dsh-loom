@@ -82,10 +82,37 @@ model group each one gets, the running campaigns, and a link to the full board.
 It reads the same `/dsh-loom/state` route as the composer switches and the
 sidebar panel, so the three surfaces cannot disagree.
 
+## Where a dynamic half names its services
+
+A third-party half on this host declares the services it wants on the module
+exports, not on the manifest: `dsh-maestro-codex/lib/client.js` ends with
+`exports.inject = ["slots", "configForms"]` and its `apply` then reads
+`ctx.slots` directly. This bundle declared `exports.inject = []` and relied on a
+fallback that asked for the service through `ctx.inject`; when the host stopped
+calling that form back, `ctx.slots` stayed undefined, `mountHalf` returned, and
+nothing registered -- no error, no seat, no pill. It now declares `['slots']`.
+
+The `inject` list under `dsh.client` in `package.json` is a different thing: it
+names *other client entries*, and the one entry this repository carried
+(`@deepseek-ai/dsh-client-ui-slots`) is not a client entry at all. It is
+removed; the only declaration that matters to the loader is the export above.
+
+## After a plugin reload the page still runs the old bundle
+
+`~/.dsh/unlag-reload.log` is explicit: `plugin reload is manual: ask the user to
+press the refresh button; do not restart the app`. The host row restarts on
+`plugin_manager set_plugin`, but the page keeps the bundle it booted with until
+it rebuilds. On this machine the last `interface rebuilt` line is
+`2026-11-29T17:16:09Z`, hours before the seat fix landed, so the operator's page
+has been showing the pre-fix bundle the whole time -- the two reloads restarted
+the host half and changed nothing on screen. A page rebuild (the refresh button,
+or F5) is the step that delivers this code.
+
 ## What is still not proven
 
-The seats are proven at the bundle level and at the host's slot tree
-(`Slots.listSubTree` lists `dsh-loom-pills` and `dsh-loom` under their slots).
-Whether the *rendered* chip opens and reads on the operator's page is a browser
-question this environment cannot answer; the chip's data path is proven only up
-to "reads the shared route".
+The seats are proven at the bundle level, by a spec that fails on the old
+bundle, and at the host's slot tree (`Slots.listSubTree` listed `dsh-loom-pills`
+and `dsh-loom` under their slots earlier today). Whether the *rendered* chip
+opens and reads on the operator's page is a browser question this environment
+cannot answer; the chip's data path is proven only up to "reads the shared
+route".

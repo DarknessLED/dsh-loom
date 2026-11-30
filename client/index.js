@@ -4239,7 +4239,11 @@ window.__ModuleLoader__.load({
 
     exports.apply = apply
     // `slots` is optional: the host may run headless, where nothing registers.
-    exports.inject = []
+    // The service this half needs, declared where the loader reads it. A
+    // dynamic Client half reaches its services through `ctx.slots` only when
+    // the bundle names them here; with an empty list `ctx.slots` is undefined
+    // and every seat silently fails to register.
+    exports.inject = ['slots']
     exports.__panel = {
       TONES: TONES,
       money: money,
