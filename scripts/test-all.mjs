@@ -527,6 +527,10 @@ const standing = [
   // a role pointing at a switched-off group has to fall through, not send the
   // group's name to the gateway as a model.
   'tests/self58/the-auto-page-changes-the-round.test.mjs',
+  // Two public leaderboards -> the 编排 page: the parse of each board, and the
+  // route that serves the cache instead of fetching inside the request.
+  'tests/self58/the-charts-come-from-the-public-boards.test.mjs',
+  'tests/self58/the-page-draws-both-boards.test.mjs',
   // The 编排 tab opened blank: the view read auto.models while the state
   // route had not answered yet, threw, and the seat wrapper turned that into
   // an empty panel. A view that has not loaded says so.

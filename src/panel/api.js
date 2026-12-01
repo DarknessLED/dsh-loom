@@ -13,6 +13,7 @@ import { ARMS, MODEL_GROUPS, STAGES, allowedHarnesses, modelFor, modelGroupFor, 
 import { autoConfig, toggleHarness, writeAutoSettings } from '../dispatch/auto-settings.js'
 import { ARM_NAMES, cliRoute } from '../dispatch/arms.js'
 import { orderedCatalog, readModelCatalog } from '../dispatch/model-catalog.js'
+import { OUR_HARNESSES, readCharts, refreshCharts, writeCharts } from '../dispatch/chart-data.js'
 import { panelRoute } from './route.js'
 
 /**
@@ -426,7 +427,20 @@ export function panelState({ runtime, config } = {}) {
   }
   // Read once per payload: the catalog feeds the model column, and its error
   // explains an empty column instead of leaving it blank.
-  const catalogRead = readModelCatalog({ home: dshHome(runtime) })
+  const catalogRead = readModelCatalog({ home: dshHome(runtime) })
+  const chartHome = runtime?.home
+  // `readCharts` wants `<dsh>` (it appends `loom/charts.json`), and the loop's
+  // home already ends in `loom`.
+  const chartsRead = chartHome
+    ? (() => {
+        try {
+          const read = readCharts({ home: dshHome(runtime) })
+          return { fetchedAt: read.fetchedAt ?? null, stale: read.stale === true, harness: read.harness ?? null, model: read.model ?? null, errors: read.errors ?? [] }
+        } catch (error) {
+          return { fetchedAt: null, stale: true, harness: null, model: null, errors: [String(error?.message ?? error)] }
+        }
+      })()
+    : { fetchedAt: null, stale: true, harness: null, model: null, errors: ['no home to read charts from'] }
   return {
     campaigns: rows,
     // The read/do trial across campaigns. Its `caveat` travels with the number:
@@ -503,6 +517,11 @@ export function panelState({ runtime, config } = {}) {
       // install has switched off rather than only the ones it already allows.
       allHarnesses: [...ARM_NAMES],
       valid: auto.auto?.valid !== false,
+      // Both leaderboards the page draws. They are served from the cache the
+      // fetcher wrote, never fetched here: a panel route that waited on two
+      // public sites would fail open on a bad network and a chart that cannot
+      // fail is worth less than one that says how old it is.
+      charts: chartsRead,
     },
     rsi: { enabled: rsi.enabled !== false, at: rsi.at ?? null, by: rsi.by ?? 'config' },
     ownership: { owner: ownership.owner?.pid ?? null, mine: ownership.mine !== false },
@@ -594,7 +613,19 @@ export function panelAction({ runtime, config }, body) {
     writeAutoSettings(runtime.home, { models: next }, { by: 'human:panel', reason: body.reason ?? null })
     return { ok: true, auto: panelState({ runtime, config }).auto }
   }
-  if (action === 'group') {
+  if (action === 'charts') {
+    // A refresh is two public sites and a dozen model pages, which is far too
+    // slow to hold the panel's request open. The page asks, the fetch runs
+    // detached, and the next 10s poll shows the new timestamp; a failure lands
+    // in the cache's `errors` where the chart card already prints it.
+    const home = dshHome(runtime)
+    if (!home) throw new Error('no home to write charts to')
+    refreshCharts({ ours: [...Object.values(MODEL_GROUPS)].concat(orderedCatalog(readModelCatalog({ home }).models).map((entry) => entry.slug)) })
+      .then((payload) => writeCharts(home, payload))
+      .catch(() => {})
+    return { ok: true, refreshing: true, harnessNames: OUR_HARNESSES }
+  }
+  if (action === 'group') {
     // A switched-off group stays in the file as 'off' by being absent from the
     // list; the whole list is replaced on each click so two tabs cannot merge
     // into a state neither of them showed.
