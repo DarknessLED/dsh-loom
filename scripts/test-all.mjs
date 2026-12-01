@@ -531,6 +531,9 @@ const standing = [
   // route that serves the cache instead of fetching inside the request.
   'tests/self58/the-charts-come-from-the-public-boards.test.mjs',
   'tests/self58/the-page-draws-both-boards.test.mjs',
+  // The CLI table is discovered, not declared: a harness we cannot start still has to
+  // say so, and a version one patch behind is worth a line.
+  'tests/self58/the-cli-table-knows-versions.test.mjs',
   // The 编排 tab opened blank: the view read auto.models while the state
   // route had not answered yet, threw, and the seat wrapper turned that into
   // an empty panel. A view that has not loaded says so.

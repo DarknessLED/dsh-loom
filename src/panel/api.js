@@ -14,6 +14,7 @@ import { autoConfig, toggleHarness, writeAutoSettings } from '../dispatch/auto-s
 import { ARM_NAMES, cliRoute } from '../dispatch/arms.js'
 import { orderedCatalog, readModelCatalog } from '../dispatch/model-catalog.js'
 import { OUR_HARNESSES, readCharts, refreshCharts, writeCharts } from '../dispatch/chart-data.js'
+import { readClis, scanClis, writeClis } from '../dispatch/clis.js'
 import { panelRoute } from './route.js'
 
 /**
@@ -441,6 +442,7 @@ export function panelState({ runtime, config } = {}) {
         }
       })()
     : { fetchedAt: null, stale: true, harness: null, model: null, errors: ['no home to read charts from'] }
+  const clisRead = readClis({ home: dshHome(runtime) })
   return {
     campaigns: rows,
     // The read/do trial across campaigns. Its `caveat` travels with the number:
@@ -522,6 +524,12 @@ export function panelState({ runtime, config } = {}) {
       // public sites would fail open on a bad network and a chart that cannot
       // fail is worth less than one that says how old it is.
       charts: chartsRead,
+      // Every CLI on this box, not only the four the plan can route to: the
+      // page shows install state and version beside the routing switch, so a
+      // person can tell "not installed" from "installed but not allowed".
+      // Cached like the charts, for the same reason: `--version` on ten CLIs is
+      // ten processes and one registry GET each.
+      clis: clisRead,
     },
     rsi: { enabled: rsi.enabled !== false, at: rsi.at ?? null, by: rsi.by ?? 'config' },
     ownership: { owner: ownership.owner?.pid ?? null, mine: ownership.mine !== false },
@@ -613,7 +621,18 @@ export function panelAction({ runtime, config }, body) {
     writeAutoSettings(runtime.home, { models: next }, { by: 'human:panel', reason: body.reason ?? null })
     return { ok: true, auto: panelState({ runtime, config }).auto }
   }
-  if (action === 'charts') {
+  if (action === 'clis') {
+    // Ten `--version` calls and ten registry GETs. Detached for the same reason
+    // the charts are: a panel request that waits on the network fails open, and
+    // the next 10s poll already re-reads the cache this fills.
+    const home = dshHome(runtime)
+    if (!home) throw new Error('no home to write the CLI cache to')
+    scanClis({ home })
+      .then((payload) => writeClis(home, payload))
+      .catch(() => {})
+    return { ok: true, scanning: true }
+  }
+  if (action === 'charts') {
     // A refresh is two public sites and a dozen model pages, which is far too
     // slow to hold the panel's request open. The page asks, the fetch runs
     // detached, and the next 10s poll shows the new timestamp; a failure lands

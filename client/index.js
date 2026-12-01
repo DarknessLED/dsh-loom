@@ -3935,13 +3935,48 @@ window.__ModuleLoader__.load({
       // `tests/ui/tones` forbids. They name their own properties instead, which
       // the composer's inline style block declares beside the loom palette.
       var BLUE = 'var(--dsw-alias-brand-accent, #4D6BFE)'
-      var MARKS = {
-        dsh: { color: 'var(--dsw-mark-dsh, #4D6BFE)' },
-        cc: { color: 'var(--dsw-mark-cc, #D97757)' },
-        codex: { color: 'var(--dsw-mark-codex, #10A37F)' },
-        agy: { color: 'var(--dsw-mark-agy, #4285F4)' },
-        grok: { color: 'var(--dsw-mark-grok, #8B5CF6)' },
+      // The marks are the real brands, copied once from the two places that already
+      // draw them: dsh-ccgui for the coding CLIs (codex, claude, opencode, kimi,
+      // pi, omp, codebuddy, deepseek) and simple-icons for the vendors it does
+      // not carry (OpenAI, Anthropic, Gemini, xAI, Qwen, Mistral). A letter tile
+      // was the old fallback and it is the reason the model column read as a row
+      // of x's: `provider` is often `magpie - anthropic`, whose first letter says
+      // nothing about the model. Colours stay custom properties (tests/ui/tones
+      // allows no hex outside the palette); `dim` halves the opacity rather than
+      // swapping glyphs, so an absent harness still shows which one it is.
+      var MARKS = {"dsh": {"viewBox": "0 0 24 24", "shapes": [{"d": "M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z", "fill": "var(--dsw-mark-dsh, #4D6BFE)"}]}, "cc": {"viewBox": "0 0 24 24", "shapes": [{"d": "M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z", "fill": "var(--dsw-mark-cc, #D97757)"}]}, "codex": {"viewBox": "0 0 24 24", "shapes": [{"d": "M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z", "fill": "var(--dsw-mark-codex, #10A37F)"}]}, "agy": {"viewBox": "0 0 24 24", "shapes": [{"d": "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81", "fill": "var(--dsw-mark-agy, #4285F4)"}]}, "grok": {"viewBox": "0 0 24 24", "shapes": [{"d": "M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z", "fill": "var(--dsw-mark-grok, #8B5CF6)"}]}}
+      var PROVIDER_MARKS = {"magpie": {"viewBox": "0 0 24 24", "shapes": [{"d": "M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z", "fill": "var(--dsw-mark-magpie, #7C3AED)"}]}, "deepseek": {"viewBox": "0 0 24 24", "shapes": [{"d": "M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z", "fill": "var(--dsw-mark-dsh, #4D6BFE)"}]}, "anthropic": {"viewBox": "0 0 24 24", "shapes": [{"d": "M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z", "fill": "var(--dsw-mark-cc, #D97757)"}]}, "openai": {"viewBox": "0 0 24 24", "shapes": [{"d": "M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z", "fill": "var(--dsw-mark-openai, #10A37F)"}]}, "google": {"viewBox": "0 0 24 24", "shapes": [{"d": "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81", "fill": "var(--dsw-mark-agy, #4285F4)"}]}, "qwen": {"viewBox": "0 0 24 24", "shapes": [{"d": "M3.996 4.517h5.291L8.01 6.324 4.153 7.506a1.668 1.668 0 0 0-1.165 1.601v5.786a1.668 1.668 0 0 0 1.165 1.6l3.857 1.183 1.277 1.807H3.996A3.996 3.996 0 0 1 0 15.487V8.513a3.996 3.996 0 0 1 3.996-3.996m16.008 0h-5.291l1.277 1.807 3.857 1.182c.715.227 1.17.889 1.165 1.601v5.786a1.668 1.668 0 0 1-1.165 1.6l-3.857 1.183-1.277 1.807h5.291A3.996 3.996 0 0 0 24 15.487V8.513a3.996 3.996 0 0 0-3.996-3.996m-4.007 8.345H8.002v-1.804h7.995Z", "fill": "var(--dsw-mark-qwen, #615CED)"}]}, "mistral": {"viewBox": "0 0 24 24", "shapes": [{"d": "M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z", "fill": "var(--dsw-mark-mistral, #FA520F)"}]}, "opencode": {"viewBox": "0 0 24 24", "shapes": [{"d": "M16 6H8v12h8V6zm4 16H4V2h16v20z", "fill": "var(--dsw-mark-opencode, #10B981)"}]}, "pi": {"viewBox": "0 0 24 24", "shapes": [{"d": "M1 1h16.5v11H12v5.5H6.5V23H1V1zm5.5 5.5V12H12V6.5H6.5z", "fill": "var(--dsw-mark-pi, #6B7280)"}, {"d": "M17.5 12H23v11h-5.5V12z", "fill": "var(--dsw-mark-pi, #6B7280)"}]}, "kimi": {"viewBox": "0 0 24 24", "shapes": [{"d": "M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z", "fill": "var(--dsw-mark-kimi, #4F46E5)"}, {"d": "M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z", "fill": "var(--dsw-mark-kimi, #4F46E5)"}]}, "omp": {"viewBox": "0 0 64 64", "shapes": [{"d": "M10 14h44v9H43v33h-9V23h-9v22h-9V23H10z", "fill": "var(--dsw-mark-omp, #A855F7)"}]}, "codebuddy": {"viewBox": "0 0 24 24", "shapes": [{"d": "M18.821 0H5.18A5.179 5.179 0 000 5.179V18.82A5.179 5.179 0 005.179 24H18.82A5.179 5.179 0 0024 18.821V5.18A5.179 5.179 0 0018.821 0z", "fill": "var(--dsw-mark-codebuddy, #2EA99D)"}]}}
+
+      function markShape(mark, size, dim) {
+        if (!mark) return null
+        var shapes = mark.shapes.map(function (shape, index) {
+          return h('path', { key: 's' + index, d: shape.d, fill: shape.fill || 'currentColor' })
+        })
+        return h('svg', { width: size, height: size, viewBox: mark.viewBox, 'aria-hidden': 'true', style: { display: 'block', flex: '0 0 auto', opacity: dim ? 0.42 : 1 } }, shapes)
       }
+
+      function providerMark(provider) {
+        var id = String(provider || '').toLowerCase()
+        var known = Object.keys(PROVIDER_MARKS)
+        for (var i = 0; i < known.length; i += 1) {
+          if (id === known[i] || id.indexOf(known[i]) >= 0) return PROVIDER_MARKS[known[i]]
+        }
+        return null
+      }
+
+      function slugMark(slug) {
+        var text = String(slug || '').toLowerCase()
+        if (/claude|anthropic/.test(text)) return PROVIDER_MARKS.anthropic
+        if (/gpt|openai|codex/.test(text)) return PROVIDER_MARKS.openai
+        if (/gemini|google/.test(text)) return PROVIDER_MARKS.google
+        if (/qwen|alibaba/.test(text)) return PROVIDER_MARKS.qwen
+        if (/mistral/.test(text)) return PROVIDER_MARKS.mistral
+        if (/kimi|moonshot/.test(text)) return PROVIDER_MARKS.kimi
+        if (/opencode/.test(text)) return PROVIDER_MARKS.opencode
+        if (/deepseek|^auto\//.test(text)) return PROVIDER_MARKS.deepseek
+        return null
+      }
+      // Provider tints: the highlight colour behind a mark, not the mark itself.
       var PROVIDER_TINT = {
         magpie: 'var(--dsw-mark-magpie, #7C3AED)',
         'magpie - anthropic': 'var(--dsw-mark-cc, #D97757)',
@@ -3972,21 +4007,25 @@ window.__ModuleLoader__.load({
       // Antigravity, crossed strokes for Grok -- lifted from ccgui's own marks so
       // the two pages read as the same product.
       function HARNESS_MARK(arm, size, dim) {
-        var color = MARKS[arm] ? MARKS[arm].color : SECONDARY
-        var base = { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': 'true', style: { display: 'block', flex: '0 0 auto', opacity: dim ? 0.45 : 1 } }
-        if (arm === 'dsh') return h('svg', base, h('path', { d: 'M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z', fill: color }))
-        if (arm === 'cc') return h('svg', base, h('path', { d: 'M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z', fill: color }))
-        if (arm === 'codex') return h('svg', Object.assign({}, base, { fill: color, fillRule: 'evenodd' }), h('path', { d: 'M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 0 0-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 0 1 .476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 0 1 4.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 0 1-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 0 0 5.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0 0 10.205 0a5.947 5.947 0 0 0-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 0 0 4.162 1.713z' }))
-        if (arm === 'agy') return h('svg', Object.assign({}, base, { fill: 'none', stroke: color, strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round' }), h('path', { d: 'M20.5 12a8.5 8.5 0 1 1-2.4-5.9M20.5 7.5V12H16' }))
-        if (arm === 'grok') return h('svg', Object.assign({}, base, { fill: 'none', stroke: color, strokeWidth: '2', strokeLinecap: 'round' }), h('path', { d: 'M5 4.5 19 19.5M19 4.5 5 19.5' }))
-        return h('svg', Object.assign({}, base, { fill: 'none', stroke: SECONDARY, strokeWidth: '1.8', strokeLinecap: 'round', strokeLinejoin: 'round' }), h('path', { d: 'M5 7h14M5 12h14M5 17h14' }))
+        var table = marksForArm(arm)
+        if (table) return markShape(table, size, dim)
+        return h('svg', { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': 'true', style: { display: 'block', flex: '0 0 auto', opacity: dim ? 0.42 : 1, fill: 'none', stroke: SECONDARY, strokeWidth: '1.7', strokeLinecap: 'round' } }, h('path', { d: 'M5 7h14M5 12h14M5 17h14' }))
       }
 
-      function MODEL_MARK(provider, size, dim) {
+      // A plan arm is one of five names; anything else (a CLI listed for
+      // completeness) looks its mark up by its own id.
+      function marksForArm(arm) {
+        if (MARKS[arm]) return MARKS[arm]
+        var byName = { claude: 'cc', cli: null, antigravity: 'agy', kimi: 'kimi', opencode: 'opencode', pi: 'pi', omp: 'omp', codebuddy: 'codebuddy', gemini: 'gemini' }
+        var name = byName[arm]
+        return name ? PROVIDER_MARKS[name] || null : null
+      }
+
+      function MODEL_MARK(provider, size, dim, slug) {
+        var table = providerMark(provider) || slugMark(slug || provider)
+        if (table) return markShape(table, size, dim)
         var tint = tintOf(provider)
-        var style = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', width: size, height: size, color: tint, opacity: dim ? 0.5 : 1 }
-        if (String(provider || '').toLowerCase().indexOf('magpie') === 0) return h('svg', { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': 'true', style: Object.assign({}, style, { display: 'block' }) }, h('path', { d: 'M5 6l7 6 7-6M5 18l7-6 7 6', fill: 'none', stroke: 'currentColor', strokeWidth: '1.7', strokeLinecap: 'round', strokeLinejoin: 'round' }), h('circle', { cx: '12', cy: '12', r: '2.4', fill: 'currentColor' }))
-        return h('span', { 'aria-hidden': 'true', style: Object.assign({}, style, { boxSizing: 'border-box', border: '1px solid ' + tint, borderRadius: '5px', fontSize: '10px', fontWeight: '700', lineHeight: '1' }) }, String(provider || '?').slice(0, 1).toUpperCase())
+        return h('span', { 'aria-hidden': 'true', style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', width: size, height: size, color: tint, opacity: dim ? 0.5 : 1, border: '1px solid ' + tint, borderRadius: '5px', boxSizing: 'border-box', fontSize: '10px', fontWeight: '700', lineHeight: '1' } }, String(provider || '?').slice(0, 1).toUpperCase())
       }
 
       function toggle(on, onClick, disabled, title) {
@@ -4077,24 +4116,44 @@ window.__ModuleLoader__.load({
           children.push(h('text', { key: 'tick-' + index, x: px(tick), y: CHART_H - 7, textAnchor: index === 0 ? 'start' : index === ticks.length - 1 ? 'end' : 'middle', fontSize: '9.5', fill: 'var(--dsw-alias-label-tertiary)' }, xText(tick)))
         })
         children.push(h('text', { key: 'y-top', x: 2, y: PLOT.top + 7, fontSize: '9.5', fill: 'var(--dsw-alias-label-tertiary)' }, props.yLabel))
+        // A dot is a shape a person points at, so it answers on hover: a ring that
+        // grows, a tooltip with the three numbers, and the row's own mark. The
+        // native <title> stays for the keyboard-only case, but it waits a second
+        // and cannot show a colour, which is why the site tooltips are drawn.
         usable.forEach(function (row, index) {
           var lit = Boolean(row.ours)
           var color = lit ? (row.tint || BLUE) : 'var(--dsw-alias-label-tertiary)'
-          children.push(h('circle', {
-            key: 'dot-' + index,
-            cx: px(xValue(row)),
-            cy: py(row.y),
-            r: lit ? 4.6 : 3.4,
-            fill: lit ? color : 'none',
-            stroke: color,
-            strokeWidth: lit ? 0 : 1.2,
-            opacity: lit ? 1 : 0.55,
-          }, h('title', null, row.name + ' · ' + props.yLabel + ' ' + row.y + ' · ' + xText(xValue(row)) + (row.ours ? ' · 本机：' + row.ours : ' · 本机没有'))))
+          var cx = px(xValue(row))
+          var cy = py(row.y)
+          var tipW = 176
+          var tipX = Math.min(Math.max(cx + 10, PLOT.left), CHART_W - PLOT.right - tipW)
+          var tipY = cy < PLOT.top + 70 ? cy + 12 : cy - 70
+          var lines = [
+            row.name,
+            props.yLabel + ' ' + (Number.isFinite(row.y) ? Number(row.y.toFixed(2)) : '—'),
+            xLabel + ' ' + xText(xValue(row)),
+            row.ours ? '本机：' + row.ours : '本机没有',
+          ]
+          children.push(h('g', { key: 'dot-' + index, className: 'dsh-loom-dot' },
+            h('circle', { className: 'dsh-loom-hit', cx: cx, cy: cy, r: lit ? 5 : 3.6, fill: lit ? color : 'none', stroke: color, strokeWidth: lit ? 0 : 1.2, opacity: lit ? 1 : 0.6 },
+              h('title', null, row.name + ' · ' + props.yLabel + ' ' + row.y + ' · ' + xText(xValue(row)) + (row.ours ? ' · 本机：' + row.ours : ' · 本机没有'))),
+            h('g', { className: 'dsh-loom-tip' },
+              h('rect', { x: tipX, y: tipY, width: tipW, height: 62, rx: 8, fill: 'var(--dsw-alias-bg-elevated, Canvas)', stroke: LINE }),
+              lines.map(function (line, i) {
+                return h('text', {
+                  key: 'tip-' + i,
+                  x: tipX + 9,
+                  y: tipY + 15 + i * 14,
+                  fontSize: i === 0 ? '10.5' : '10',
+                  fontWeight: i === 0 ? '600' : '400',
+                  fill: i === 0 ? PRIMARY : i === 3 && !row.ours ? TERTIARY : SECONDARY,
+                }, line.length > 30 ? line.slice(0, 29) + '…' : line)
+              }))))
           if (lit) {
             children.push(h('text', {
               key: 'label-' + index,
-              x: px(xValue(row)) + 6,
-              y: py(row.y) + 3,
+              x: cx + 7,
+              y: cy + 3,
               fontSize: '9.5',
               fontWeight: '600',
               fill: color,
@@ -4192,6 +4251,7 @@ window.__ModuleLoader__.load({
         function current(key, fallback) { return Object.prototype.hasOwnProperty.call(over, key) ? over[key] : fallback }
         function modelEnabled(slug) { return current('model:' + slug, chosenModels.indexOf(slug) >= 0) === true }
         var enabledModelCount = everyModel.filter(function (slug) { return modelEnabled(slug) }).length
+        function armEnabled(arm) { return current('harness:' + arm, allowed.indexOf(arm) >= 0) === true }
         var autoOn = current('dispatch', dispatch.enabled === true) === true
         var rsiOn = current('rsi', !!(data && data.rsi && data.rsi.enabled !== false)) === true
         function connector(active) { return h('span', { 'aria-hidden': 'true', style: { flex: '0 0 auto', alignSelf: 'center', width: '30px', height: '1px', background: active ? 'color-mix(in srgb, ' + BLUE + ' 55%, transparent)' : LINE } }) }
@@ -4201,11 +4261,11 @@ window.__ModuleLoader__.load({
           var entry = catalog.filter(function (item) { return item.slug === row.model })[0]
           var provider = (entry && entry.provider) || String(row.model || '').split('/')[0]
           return h('div', { key: 'role-' + row.role, className: 'dsh-loom-auto-role', title: [row.why, row.harnessNote].filter(Boolean).join(' · '), style: { boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '9px', minWidth: '0', minHeight: '36px', padding: '0 8px', borderRadius: '8px', opacity: active ? 1 : 0.55 } },
-            h('span', { style: { flex: '0 0 auto', width: '7px', height: '7px', borderRadius: '50%', background: active ? (MARKS[row.harness] ? MARKS[row.harness].color : BLUE) : TERTIARY } }),
+            h('span', { style: { flex: '0 0 auto', width: '7px', height: '7px', borderRadius: '50%', background: active ? tintOf(row.harness === 'dsh' ? 'deepseek' : row.harness) : TERTIARY } }),
             h('span', { style: { flex: '0 0 78px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '13px', fontWeight: '600', color: PRIMARY } }, row.role),
             h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px', flex: '0 0 auto', whiteSpace: 'nowrap', color: SECONDARY, fontSize: '12px' } }, HARNESS_MARK(row.harness, 15, !armOn), row.harness),
             h('span', { style: { flex: '0 0 auto', color: TERTIARY, fontSize: '12px' } }, '→'),
-            h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px', flex: '1 1 auto', minWidth: '0' } }, MODEL_MARK(provider, 15, !active), h('span', { style: { minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: MONO, fontSize: '11.5px', color: active ? SECONDARY : TERTIARY } }, row.model || '—')),
+            h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px', flex: '1 1 auto', minWidth: '0' } }, MODEL_MARK(provider, 15, !active, row.model), h('span', { style: { minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: MONO, fontSize: '11.5px', color: active ? SECONDARY : TERTIARY } }, row.model || '—')),
             row.group ? chip(row.group, GROUP_TINT[row.group] || BLUE, false) : null)
         }
         function cliRow(arm, index) {
@@ -4228,12 +4288,33 @@ window.__ModuleLoader__.load({
           var enabled = modelEnabled(entry.slug)
           var only = enabled && enabledModelCount <= 1
           return h('div', { key: 'model-' + entry.slug, style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', borderTop: '0.5px solid ' + LINE, minWidth: '0' } },
-            MODEL_MARK(entry.provider || String(entry.slug).split('/')[0], 16, !enabled),
+            MODEL_MARK(entry.provider || String(entry.slug).split('/')[0], 16, !enabled, entry.slug),
             h('span', { style: { flex: '0 1 40%', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '12.5px', color: enabled ? PRIMARY : TERTIARY } }, entry.name || entry.slug),
             h('span', { style: { flex: '1 1 auto', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: MONO, fontSize: '11px', color: TERTIARY } }, entry.slug),
             toggle(enabled, function () { if (only) return; var patch = {}; patch[modelKey] = !enabled; send('model', { action: 'model', model: entry.slug, enabled: !enabled }, patch) }, only, only ? '至少要留一个模型' : '启用或关闭 ' + entry.slug))
         }
-        var cliList = every.map(function (arm, index) { return cliRow(arm, index) })
+        var cliScan = (auto && auto.clis) || {}
+        var cliRows = Array.isArray(cliScan.rows) ? cliScan.rows : []
+        function scanRow(row) {
+          var arm = row.arm && every.indexOf(row.arm) >= 0 ? row.arm : null
+          var enabled = arm ? armEnabled(arm) === true : false
+          var installed = row.found === true
+          var version = row.version ? 'v' + row.version : installed ? '版本未知' : '未安装'
+          var latest = row.outdated ? '可更新 v' + row.latest : row.latest && !installed ? '最新 v' + row.latest : ''
+          var key = arm ? 'harness:' + arm : 'cli:' + row.id
+          return h('div', { key: 'cli-' + row.id, style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 0', borderTop: '0.5px solid ' + LINE, minWidth: '0' } },
+            HARNESS_MARK(row.arm || row.id, 16, !installed),
+            h('span', { style: { flex: '1 1 auto', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '12.5px', color: installed ? PRIMARY : TERTIARY } }, row.name),
+            h('span', { style: { flex: '0 0 auto', fontFamily: MONO, fontSize: '10.5px', color: row.outdated ? 'var(--dsw-alias-state-warning-primary, #B45309)' : TERTIARY, whiteSpace: 'nowrap' } }, version),
+            latest ? chip(latest, row.outdated ? 'var(--dsw-alias-state-warning-primary, #B45309)' : TERTIARY, false) : null,
+            arm
+              ? toggle(row.id === 'dsh' ? true : enabled, function () { var patch = {}; patch[key] = !enabled; send('harness', { action: 'harness', arm: arm, enabled: !enabled }, patch) }, row.id === 'dsh', row.id === 'dsh' ? '内置 CLI 始终启用' : enabled ? 'Auto 不允许使用 ' + row.name : 'Auto 允许使用 ' + row.name)
+              : h('span', { style: { flex: '0 0 auto', fontSize: '10.5px', color: TERTIARY, whiteSpace: 'nowrap' } }, installed ? '不参与路由' : ''))
+        }
+        var cliList = cliRows.length
+          ? cliRows.map(scanRow)
+          : every.map(function (arm, index) { return cliRow(arm, index) })
+        var cliWhen = cliScan.fetchedAt ? String(cliScan.fetchedAt).slice(0, 16).replace('T', ' ') : ''
         var modelRows = []
         var lastProvider = null
         catalog.forEach(function (entry) {
@@ -4245,7 +4326,11 @@ window.__ModuleLoader__.load({
           modelRows.push(modelRow(entry))
         })
         return h('div', { style: { boxSizing: 'border-box', width: '100%', maxWidth: '1180px', margin: '0 auto', padding: '18px 24px 28px', color: PRIMARY } },
-          h('style', null, '.dsh-loom-auto-role:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }'),
+          h('style', null, '.dsh-loom-auto-role:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }'
+            + ' .dsh-loom-dot .dsh-loom-tip { opacity: 0; transition: opacity 120ms ease; pointer-events: none; }'
+            + ' .dsh-loom-dot:hover .dsh-loom-tip { opacity: 1; }'
+            + ' .dsh-loom-dot:hover circle.dsh-loom-hit { r: 7; }'
+            + ' .dsh-loom-dot circle.dsh-loom-hit { transition: r 120ms ease; }'),
           h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '16px' } },
             h('span', { style: { fontSize: '16px', fontWeight: '600', whiteSpace: 'nowrap' } }, '编排'),
             h('span', { style: { flex: '1 1 auto', minWidth: '200px', color: SECONDARY, fontSize: '12.5px' } }, 'Auto ' + (autoOn ? '开着' : '关着') + ' · 规划 ' + (planSource === 'ssf' ? 'spec-superflow' : '实测表') + ' · 模型 ' + enabledModelCount + '/' + everyModel.length),
@@ -4264,7 +4349,12 @@ window.__ModuleLoader__.load({
           h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) minmax(420px, 1.35fr)', gap: '16px', alignItems: 'start' } },
             h('div', { style: { display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' } },
               h(ChartCard, { key: 'chart-harness', title: 'HARNESS · PASS RATE', rows: harnessRows, yLabel: 'Pass rate %', costLabel: '成本', speedLabel: '耗时', note: harnessNote, footer: chartFooter(harnessNote) }),
-              h('div', { style: CARD }, h('div', { style: CAPTION }, '可用的 CLI（这台机器上）'), cliList.length ? cliList : h('div', { style: SMALL }, '没有可用 CLI'))),
+              h('div', { style: CARD },
+                h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px' } }, h('div', { style: CAPTION }, '可用的 CLI（这台机器上）'), h('span', { style: { flex: '0 0 auto', color: TERTIARY, fontSize: '10.5px', whiteSpace: 'nowrap' } }, cliWhen ? '扫描于 ' + cliWhen : '还没扫描')),
+                cliList.length ? cliList : h('div', { style: SMALL }, '没有可用 CLI'),
+                h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '10px' } },
+                  h('span', { style: SOURCE }, '版本来自各 CLI 的 --version，最新版来自 npm'),
+                  h('button', { type: 'button', onClick: function () { send('clis', { action: 'clis' }, {}) }, style: { flex: '0 0 auto', padding: '1px 8px', border: '1px solid ' + LINE, borderRadius: '999px', background: 'transparent', color: SECONDARY, fontSize: '10.5px', cursor: 'pointer' } }, '重新扫描')))),
             h('div', { style: { display: 'flex', flexDirection: 'column', gap: '16px', minWidth: '0' } },
               h(ChartCard, { key: 'chart-model', title: 'MODEL · INTELLIGENCE INDEX', rows: modelRowsForChart, yLabel: 'Index', costLabel: '价格', speedLabel: '速度', note: modelNote, footer: chartFooter(modelNote) }),
               h('div', { style: Object.assign({}, CARD, { display: 'flex', flexDirection: 'column' }) },
