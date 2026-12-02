@@ -151,3 +151,48 @@ node -e "import('./src/dispatch/arms.js').then(m => console.log(m.cliRoute('agy'
 补丁 308 字节落到 worktree，verifier `red-to-green` 后晋升。这一轮跑的是**加思考强度
 之前**已加载的代码，所以记录里没有 `thinking`；补完并重载之后需要再跑一轮，专门证明
 第三个字段真的落到 attempt 上、并且出现在 argv 里 —— 见下一节。
+
+## 9. 第三维的实机证据（`auto-live3`）
+
+重载之后（`apply.log` 最新 `apply:done`），用同样的方法又起了一轮 `auto-live3`
+（工作区 `C:/Projects/RSI-live/auto-live3`，1 任务、1 轮、1 候选，RSI 与 Auto 都开着，
+`armExecution: 'execute'`）。这一轮的 attempt 记录：
+
+```json
+{
+  "stage": "implement", "stageFrom": "taskKind",
+  "harness": "codex", "armTarget": "codex",
+  "modelTarget": "auto/deepseek-v4.1-flash", "modelGroup": "premium",
+  "thinking": "high", "thinkingWhy": "implement defaults to high effort",
+  "armRan": { "arm": "codex", "transport": "cli", "status": "completed",
+              "model": "auto/deepseek-v4.1-flash", "thinking": "high",
+              "wallMs": 47584, "billing": "unmetered" }
+}
+```
+
+round 1 `promoted`、`score 1`、`red-to-green`、补丁 308 字节、花费 $0.000356。也就是说
+「规划 → 角色 → harness → 模型 → 思考强度」五件事在同一条记录里都能读到，而不是散在
+三处。
+
+两条 argv 的直连探针（不走回合，只证明旗标被真的接受）：
+
+| 探针 | 结果 |
+| --- | --- |
+| codex + `-c model_reasoning_effort=high` | `EFFORT-OK`，6423 ms，exit 0 |
+| cc + `--effort medium`（`auto/deepseek-v4.1-flash`） | `CC-EFFORT-OK`，6604 ms，exit 0 |
+| cc + `--effort medium`（`group/smart-split`） | `CC-EFFORT-OK`，6279 ms，exit 0 |
+
+cc 用 `auto/gpt-6-luna` 时回的是上游 400（`Open Design` 侧拒绝），与 effort 无关；同一
+argv 换一个模型就通，所以这不是旗标的问题。
+
+## 10. 这一轮仍然没做到、也不打算假装做到的
+
+1. **思考强度是此前的默认表，不是测量**。harness 那一列有 8 任务 × 5 harness 的数；
+   思考强度这一列没有对应实验，「implement 用 high」的理由是判断，不是数据。
+2. **`max` 在 codex 上是 `xhigh`**，这是映射而不是 codex 真的有一个叫 max 的档；如果
+   以后 codex 改了枚举，这里要么报错要么被忽略，规格钉的是当下的映射。
+3. **agy / grok / gcli 不接收级别**。它们的 argv 与加这维之前逐字节相同，所以对一个
+   只有这三个 harness 的安装，第三维只记录不生效。
+4. **规划腿仍然会超时**：`auto-live2` 与 `auto-live3` 的 `planMs` 分别是 180726 与
+   180599（上限 180000），`planUsable: false`。回合照常跑完并晋升，但「spec 阶段先规划」
+   在这一台机器上实际上没有产出可用计划，这是下一个该查的东西，不是这一节的结论。
