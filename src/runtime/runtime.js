@@ -424,9 +424,28 @@ export class Runtime {
     const hidden = all.length - shown.length
     if (hidden > 0) rows.push(`(+${hidden} more campaign(s) — see rsi_dashboard)`)
     const sw = this.switchState()
-    const head = sw.enabled
+    // Two switches, two jobs, and they are deliberately independent: RSI is the
+    // scheduler (does a round get dispatched at all), Auto is the per-stage plan
+    // (which harness and model run each stage of a round that *is* dispatched).
+    // rsi_run spends one round with the scheduler off, so "Auto needs RSI on" is
+    // wrong, and "RSI needs Auto on" is wrong in the other direction. Say both.
+    let auto = null
+    try {
+      const settings = this.settingsState()
+      auto = settings && typeof settings.dispatch === 'boolean' ? settings.dispatch : null
+    } catch {
+      auto = null
+    }
+    const autoLine =
+      auto === null
+        ? 'Auto is at its install default.'
+        : auto
+          ? 'Auto is ON: every round (dispatched by the loop or spent by rsi_run) plans each stage to a harness and a model.'
+          : "Auto is OFF: rounds run on this loop's own child; no stage is handed to another harness."
+    const head = (sw.enabled
       ? 'Active RSI campaigns (managed by dsh-loom; the loop runs in child sessions while you are idle):'
-      : `RSI loop is OFF${sw.at ? ` (switched ${new Date(sw.at).toISOString().slice(0, 16).replace('T', ' ')} by ${sw.by})` : ''} — nothing is dispatched until rsi_control {action:"enable"}; campaign history is untouched.`
+      : `RSI loop is OFF${sw.at ? ` (switched ${new Date(sw.at).toISOString().slice(0, 16).replace('T', ' ')} by ${sw.by})` : ''} — nothing is dispatched until rsi_control {action:"enable"}; campaign history is untouched.`) +
+      ` ${autoLine}`
     // Hard cap: this text goes into every request. A campaign list that grows
     // without bound must not become the reason the next step cannot be sent.
     // One line, on every request that has campaigns: the protocol exists so a

@@ -88,3 +88,30 @@ node -e "import('./src/dispatch/arms.js').then(m => console.log(m.cliRoute('agy'
 
 第一条应当 9/9；第二条应当打出 `execution` 键；第三条应当打出
 `{ routable: false, reason: 'no agy CLI on this machine: set LOOM_AGY_CLI' }`。
+
+## 7. 补记：两个开关各自是什么（用户 m27767）
+
+用户问「为啥必须要都开开，那这样的话设置俩单独的按钮还有啥意义」。答案是不必都开，
+代码里它们本来就是独立的，错的是**报告**：
+
+| 开关 | 它管什么 | 关掉之后 |
+| --- | --- | --- |
+| RSI | 调度器：要不要自己派发回合 | 后台不再起轮；`rsi_run` 仍可花掉一轮 |
+| Auto | 计划：一轮里每个阶段交给哪个 harness / 模型 | 回合仍跑，但全部由本循环自己的子 agent 做 |
+
+所以四种组合都合法：
+
+- 只开 RSI：循环继续迭代，但只用 DSH 自己的子 agent（这是 11-25 之前的行为）。
+- 只开 Auto：没有后台派发，但一次 `rsi_run` 或聊天里发起的一轮，会按页面上的 harness/模型表执行。
+- 两个都开：后台自动迭代，每一轮都按表分阶段换 harness 与模型。
+- 两个都关：什么都不发生，账本保持原样。
+
+之前读起来像「必须都开」的原因有两处，都已修：
+
+1. `rsi_control` 的返回值只有 `runtime.enabled()` 一个布尔；现在返回
+   `switches: { rsi, auto, autoDefault }`，两个都在。
+2. 每轮请求都会带的 prompt 简报只写 `RSI loop is OFF — nothing is dispatched`；
+   现在同时在后面写 Auto 的状态（`Auto is ON: …` / `Auto is OFF: …`），并点名
+   `rsi_run` 是「调度器关着也能花掉一轮」的那条路。
+
+规格：`tests/self58/the-two-switches-are-independent.test.mjs`（5 条，四种组合各说一遍）。

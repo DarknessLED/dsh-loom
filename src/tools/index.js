@@ -190,6 +190,32 @@ export function compactStatus(status, { detail } = {}) {
   return compactNode(status)
 }
 
+/**
+ * The switch state the *human* sees.
+ *
+ * `runtime.enabled()` is the master switch and nothing else, which is right for
+ * the scheduler: RSI must be able to dispatch rounds for a campaign that was
+ * started from a chat, with Auto off. But a reader asking "is RSI on" is asking
+ * about the loop; the settings file is Auto's own switch, and Auto is what runs
+ * the plan per stage. Reporting the master switch alone for both made the page
+ * say "RSI is OFF" while Auto was on, so the two switches looked like one.
+ */
+function switchesFor(runtime, config) {
+  let auto = null
+  try {
+    const settings = runtime.settingsState()
+    auto = settings && typeof settings.dispatch === 'boolean' ? settings.dispatch : null
+  } catch {
+    auto = null
+  }
+  return {
+    rsi: runtime.enabled(),
+    auto,
+    // The install default, for a reader who has not touched the page yet.
+    autoDefault: config?.session?.dispatch?.enabled === true,
+  }
+}
+
 export function registerTools(ctx, { runtime, config }) {
   const defs = []
 
@@ -580,7 +606,7 @@ export function registerTools(ctx, { runtime, config }) {
           guard: args.guard,
         }, 'human')
       }
-      return brief(state)
+      return { ...brief(state), switches: switchesFor(runtime, config) }
     },
   })
 

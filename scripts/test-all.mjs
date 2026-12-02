@@ -537,6 +537,9 @@ const standing = [
   // The audit of the Auto flow: execution was a mode with no switch, and a
   // harness could be named before its binary existed.
   'tests/self58/an-execution-switch-that-reaches-the-round.test.mjs',
+  // The two switches say different things: the scheduler dispatches, the plan
+  // hands a stage to another harness. Reporting one for both hid the other.
+  'tests/self58/the-two-switches-are-independent.test.mjs',
   // The 编排 tab opened blank: the view read auto.models while the state
   // route had not answered yet, threw, and the seat wrapper turned that into
   // an empty panel. A view that has not loaded says so.
