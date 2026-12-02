@@ -200,6 +200,12 @@ export const DEFAULT_CONFIG = {
         groupFallbacks: { free: ['opencode-go/hungerg-free', 'opencode-go/hy4-flash-free'], premium: [] },
         perRole: { triage: 'free', spec: 'premium', implement: 'premium', verify: 'free', review: 'premium' },
         perStage: {},
+        // The third dimension of the route: how hard each role is asked to think.
+        // Only harnesses that take a level receive it (cc `--effort`, codex
+        // `model_reasoning_effort`); the rest run as they otherwise would, and the
+        // attempt record still says which level the plan wanted. These are
+        // defaults, not a measurement.
+        efforts: { triage: 'low', spec: 'medium', implement: 'high', verify: 'medium', review: 'high' },
       },
       // Where the role list comes from: the measured table (`static`) or the
       // change's own task list read through spec-superflow (`ssf`). `ssf` only

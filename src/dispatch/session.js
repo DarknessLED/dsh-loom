@@ -261,7 +261,7 @@ export class Dispatcher {
    * slug does not say who served it and the per-model table would merge two
    * different harnesses under one name.
    */
-  async delegate({ prompt, cwd, timeoutMs, label, arm = null, model = null, modelFallbacks = [], armExecution = null }) {
+  async delegate({ prompt, cwd, timeoutMs, label, arm = null, model = null, modelFallbacks = [], armExecution = null, thinking = null }) {
     if (!arm || arm === 'dsh') {
       this.armNote = null
       return null
@@ -283,13 +283,14 @@ export class Dispatcher {
     }
     const chosen = model || DEFAULT_ARM_MODEL
     this.log(`${label}: ${arm} -> CLI on ${chosen}`)
-    const run = await this.cliRun({ cwd, prompt, arm, model: chosen, timeoutMs })
+    const run = await this.cliRun({ cwd, prompt, arm, model: chosen, effort: thinking, timeoutMs })
     this.armNote = {
       arm,
       routable: true,
       executed: true,
       transport: 'cli',
       model: chosen,
+      ...(thinking ? { thinking } : {}),
       reason: route.reason,
       wallMs: run.wallMs,
     }
@@ -311,6 +312,7 @@ export class Dispatcher {
         arm,
         transport: 'cli',
         model: chosen,
+        ...(thinking ? { thinking } : {}),
         wallMs: run.wallMs,
         status: ok ? 'completed' : run.timedOut ? 'timed-out' : 'failed',
         billing: 'unmetered',
@@ -326,13 +328,13 @@ export class Dispatcher {
    *   failureKind:'ok'|'timeout'|'context'|'tokens'|'died'|'exhausted',
    *   model:string|null, modelsTried:string[], modelSwitch:{from:string|null,to:string|null}|null}>}
    */
-  async run(prompt, { cwd, timeoutMs = 20 * 60_000, label = 'attempt', model = null, modelFallbacks = [], models, failures = 0, onStart = null, preset = null, arm = null, armExecution = null } = {}) {
+  async run(prompt, { cwd, timeoutMs = 20 * 60_000, label = 'attempt', model = null, modelFallbacks = [], models, failures = 0, onStart = null, preset = null, arm = null, armExecution = null, thinking = null } = {}) {
     if (this.disposed) throw new Error('dispatcher disposed')
     // A stage that named another harness may be run by the host that owns it. This
     // happens before the subagent path on purpose: a delegated arm does not need a
     // DSH child at all, and pretending it does would make the transport depend on
     // the thing it replaces.
-    const delegated = await this.delegate({ prompt, cwd, timeoutMs, label, arm, model, modelFallbacks, armExecution })
+    const delegated = await this.delegate({ prompt, cwd, timeoutMs, label, arm, model, modelFallbacks, armExecution, thinking })
     if (delegated) return delegated
     const subagents = svc(this.ctx, 'subagents')
     if (!subagents?.startActivation) throw new Error('subagents.startActivation is unavailable in this host')

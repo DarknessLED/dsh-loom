@@ -570,6 +570,8 @@ const standing = [
   // transport that actually starts it. Every round writes the answer onto the
   // attempt, so a routed attempt and a recorded one cannot be confused.
   'tests/self58/a-route-names-a-provider-and-a-model.test.mjs',
+  // The third dimension of the route: the level a stage is asked to think at.
+  'tests/self58/the-plan-asks-for-a-thinking-level.test.mjs',
   'tests/self58/an-executed-arm-is-recorded.test.mjs',
   'tests/self58/the-five-stages-are-the-measured-ones.test.mjs',
   'tests/self58/a-planned-stage-reaches-the-child.test.mjs',

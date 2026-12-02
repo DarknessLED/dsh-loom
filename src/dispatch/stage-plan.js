@@ -29,6 +29,50 @@
 export const STAGES = ['triage', 'spec', 'implement', 'verify', 'review']
 
 /**
+ * How hard a stage is asked to think, on the harnesses that take a level.
+ *
+ * The third dimension of the route, after "which harness" and "which model": a
+ * cheap read does not need the same effort as a patch that has to be right, and
+ * paying for `high` on a grep is a cost with no reader. These are defaults, not a
+ * measurement: nothing here has been benchmarked per stage the way the harness
+ * column was, and `max` is only passed to harnesses that accept it.
+ */
+export const THINKING_LEVELS = ['low', 'medium', 'high', 'max']
+
+/** The effort a stage is asked for when neither the install nor the page says. */
+export const THINKING_BY_STAGE = {
+  triage: 'low',
+  spec: 'medium',
+  implement: 'high',
+  verify: 'medium',
+  review: 'high',
+}
+
+/** A level, or null for anything that is not one of them. */
+export function normalizeEffort(value) {
+  if (typeof value !== 'string') return null
+  const level = value.trim().toLowerCase()
+  return THINKING_LEVELS.includes(level) ? level : null
+}
+
+/**
+ * The effort one stage runs at, and where that answer came from.
+ *
+ * The install's per-role table wins over the stage default so a page can change
+ * one role without moving the others; an unreadable value is ignored rather than
+ * passed through, because a harness that rejects an unknown level fails the run.
+ */
+export function thinkingFor(stage, config) {
+  const table = config?.session?.dispatch?.efforts
+  const fromConfig = table && typeof table === 'object' ? normalizeEffort(table[stage]) : null
+  if (fromConfig) {
+    return { thinking: fromConfig, why: `config: session.dispatch.efforts.${stage}` }
+  }
+  const fallback = THINKING_BY_STAGE[stage] ?? 'medium'
+  return { thinking: fallback, why: `${stage} defaults to ${fallback} effort` }
+}
+
+/**
  * The arm the bench favoured per stage, with the measurement behind it.
  *
  * Numbers are the ones in the handoff's §4 table (8 tasks x 5 harnesses). They are
@@ -403,6 +447,10 @@ export function dispatchPlan({ task, config, role = null, planRoles = null } = {
       model: modelFor(name, config),
       modelGroup: modelGroupFor(name, config),
       modelFallbacks: fallbacksFor(name, config),
+      // The third dimension: how hard this stage is asked to think. It travels
+      // to the harness that takes a level, and is recorded either way.
+      thinking: thinkingFor(name, config).thinking,
+      thinkingWhy: thinkingFor(name, config).why,
       // The bench's answer stays visible: the plan may run a different harness
       // because the install allows only some, and then the difference between
       // "measured best" and "what ran" is the thing worth reading.
@@ -422,6 +470,8 @@ export function dispatchPlan({ task, config, role = null, planRoles = null } = {
     model: current.model,
     modelGroup: current.modelGroup,
     modelFallbacks: current.modelFallbacks,
+    thinking: current.thinking,
+    thinkingWhy: current.thinkingWhy,
     armTarget: current.arm,
     armWhy: current.why,
     measuredArm: current.measuredArm,
@@ -474,6 +524,8 @@ export function routingTable(config) {
         harnessNote: picked.note,
         model: resolved.model,
         group: resolved.group,
+        thinking: thinkingFor(stage, config).thinking,
+        thinkingWhy: thinkingFor(stage, config).why,
         measuredArm: measured.arm,
         why: picked.note ?? measured.why,
       }

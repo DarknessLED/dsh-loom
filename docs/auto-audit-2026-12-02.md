@@ -115,3 +115,39 @@ node -e "import('./src/dispatch/arms.js').then(m => console.log(m.cliRoute('agy'
    `rsi_run` 是「调度器关着也能花掉一轮」的那条路。
 
 规格：`tests/self58/the-two-switches-are-independent.test.mjs`（5 条，四种组合各说一遍）。
+
+## 8. 第三维：思考强度（用户 m27848）
+
+用户要求检查「auto 的任务规划、角色分配、harness 模型思考强度的动态组合策略以及代码」。
+读完 `src/dispatch/stage-plan.js` 与 `src/dispatch/arms.js` 之后，结论是：**规划、角色
+分配、harness 与模型这四件都在，第五件「思考强度」当时根本不存在** —— `dispatchPlan`
+只返回 `{stage, harness, model, modelGroup, modelFallbacks, execute, …}`，
+`armInvocation` 的签名里也没有 effort 参数。页面上的「路由表」因此只说了两维。
+
+现在补上了第三维，位置与形状如下：
+
+| 层 | 变化 |
+| --- | --- |
+| `src/dispatch/stage-plan.js` | `THINKING_LEVELS = ['low','medium','high','max']`；`THINKING_BY_STAGE`（triage low、spec medium、implement high、verify medium、review high）；`normalizeEffort()`；`thinkingFor(stage, config)` 返回 `{thinking, why}`，安装的 `session.dispatch.efforts.<stage>` 优先、非法值忽略并回落到阶段默认；`dispatchPlan` 与 `routingTable` 都带 `thinking` / `thinkingWhy` |
+| `src/core/config.js` | `session.dispatch.efforts` 默认表（与上表同值） |
+| `src/dispatch/arms.js` | `armInvocation({…, effort})`：cc 追加 `--effort <level>`（cc 接受 low/medium/high/xhigh/max），codex 追加 `-c model_reasoning_effort=<level>`（codex 接受 minimal/low/medium/high/xhigh，`max` 译成 `xhigh`）；agy/grok/gcli 不收，argv 逐字节不变 |
+| `src/dispatch/session.js` | `delegate` 与 `run` 透传 `thinking`，`armNote` 与 `armRan` 记录它 |
+| `src/runtime/round.js` | 把 `stagePlan.thinking` 传给 dispatcher，并在 attempt 记录 `thinking`、`thinkingWhy`、`modelGroup` |
+| `src/panel/api.js` | `dispatch.roleModels[stage].thinking`、`auto.roles[].thinking` |
+| `client/index.js` | 状态栏弹层的「阶段 → harness · 模型组 · 思考强度」表；`编排` 页角色行多一个「思考 high」胶囊 |
+
+两条实测的 flag 证据（不是猜的）：
+
+- `claude --effort bogus` 回 `Valid values: low, medium, high, xhigh, max`。
+- codex 二进制里存在 `model_reasoning_effort` 配置键，且接受 `minimal` 与 `xhigh`。
+
+规格：`tests/self58/the-plan-asks-for-a-thinking-level.test.mjs`（7 条：五阶段都有默认、
+安装可单角色覆盖、非法值不被透传、计划与路由表都带、cc 的 `--effort max`、codex 的
+`model_reasoning_effort=xhigh`、agy/grok 的 argv 不变）。
+
+**实机一轮（`auto-live2`，RSI 与 Auto 都开着的状态下由 ticker 派发）**：`implement`
+阶段（`stageFrom: taskKind`）→ harness `codex` → 模型 `auto/deepseek-v4.1-flash`，
+`armRan: {transport:'cli', status:'completed', wallMs:28337, billing:'unmetered'}`，
+补丁 308 字节落到 worktree，verifier `red-to-green` 后晋升。这一轮跑的是**加思考强度
+之前**已加载的代码，所以记录里没有 `thinking`；补完并重载之后需要再跑一轮，专门证明
+第三个字段真的落到 attempt 上、并且出现在 argv 里 —— 见下一节。

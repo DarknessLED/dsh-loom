@@ -2016,6 +2016,10 @@ export async function runRound({ runtime, view, config, dispatcher, log, notify 
           // group's own free route, passed with the request so the record can
           // say which slug actually ran.
           ...(stagePlan?.modelFallbacks?.length ? { modelFallbacks: stagePlan.modelFallbacks } : {}),
+          // The third dimension: how hard this stage is asked to think. Threaded
+          // to the harness that takes a level, and recorded either way so a
+          // reader can tell a plan of "high" from a run of "high".
+          ...(stagePlan?.thinking ? { thinking: stagePlan.thinking } : {}),
         })
         // The child is disposed by now, so the denial has nothing left to guard:
         // leaving it in the map would refuse a later attempt that reused the id.
@@ -2270,6 +2274,8 @@ export async function runRound({ runtime, view, config, dispatcher, log, notify 
                 harness: stagePlan.harness,
                 armTarget: stagePlan.armTarget,
                 modelTarget: stagePlan.model,
+                ...(typeof stagePlan.modelGroup === 'string' ? { modelGroup: stagePlan.modelGroup } : {}),
+                ...(stagePlan.thinking ? { thinking: stagePlan.thinking, thinkingWhy: stagePlan.thinkingWhy } : {}),
                 ...(Array.isArray(stagePlan.roles) ? { planRoles: stagePlan.roles } : {}),
               }
             : {}),

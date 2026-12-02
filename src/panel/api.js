@@ -9,7 +9,7 @@ import { applyApprovalEffects, applyRejectionEffects } from '../runtime/decision
 import { claimHeadline, filesInClaim } from '../knowledge/impact.js'
 import { describeEnd } from '../report/end.js'
 import { compareResearchArms, compareResearchFleet } from '../loop/research-trial.js'
-import { ARMS, MODEL_GROUPS, STAGES, allowedHarnesses, modelFor, modelGroupFor, routingTable } from '../dispatch/stage-plan.js'
+import { ARMS, MODEL_GROUPS, STAGES, allowedHarnesses, modelFor, modelGroupFor, routingTable, thinkingFor } from '../dispatch/stage-plan.js'
 import { autoConfig, toggleHarness, writeAutoSettings } from '../dispatch/auto-settings.js'
 import { ARM_NAMES, cliRoute } from '../dispatch/arms.js'
 import { orderedCatalog, readModelCatalog } from '../dispatch/model-catalog.js'
@@ -483,6 +483,7 @@ export function panelState({ runtime, config } = {}) {
           {
             group: modelGroupFor(stage, config),
             model: modelFor(stage, config),
+            thinking: thinkingFor(stage, config).thinking,
           },
         ]),
       ),

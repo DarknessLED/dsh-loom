@@ -4253,6 +4253,9 @@ window.__ModuleLoader__.load({
           })
           return found
         }
+        // Level -> colour: the top two read as "spending", the bottom two as
+        // "cheap", so a glance across the five rows shows where the money goes.
+        var THINKING_TINT = { low: 'var(--dsw-mark-opencode, #10B981)', medium: 'var(--dsw-mark-magpie, #7C3AED)', high: 'var(--dsw-mark-claude, #D97757)', max: 'var(--dsw-mark-codex, #10A37F)' }
         var harnessRows = (study && Array.isArray(study.rows) ? study.rows : []).map(function (row) {
           var arm = armOf(row.name)
           var here = arm !== null && (info[arm] ? info[arm].routable === true : arm === 'dsh')
@@ -4296,7 +4299,12 @@ window.__ModuleLoader__.load({
             h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px', flex: '0 0 auto', whiteSpace: 'nowrap', color: SECONDARY, fontSize: '12px' } }, HARNESS_MARK(row.harness, 15, !armOn), row.harness),
             h('span', { style: { flex: '0 0 auto', color: TERTIARY, fontSize: '12px' } }, '→'),
             h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px', flex: '1 1 auto', minWidth: '0' } }, MODEL_MARK(provider, 15, !active, row.model), h('span', { style: { minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: MONO, fontSize: '11.5px', color: active ? SECONDARY : TERTIARY } }, row.model || '—')),
-            row.group ? chip(row.group, GROUP_TINT[row.group] || BLUE, false) : null)
+            row.group ? chip(row.group, GROUP_TINT[row.group] || BLUE, false) : null,
+            // The third dimension: the level this role is asked to think at. It
+            // travels to the harness that takes one (cc --effort, codex
+            // model_reasoning_effort) and is shown either way, so the page and
+            // the run say the same thing.
+            row.thinking ? chip('思考 ' + row.thinking, THINKING_TINT[row.thinking] || TERTIARY, false) : null)
         }
         function cliRow(arm, index) {
           var key = 'harness:' + arm
@@ -4482,7 +4490,7 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { key: 'stages', style: { marginTop: '8px' } },
-            h('div', { style: { opacity: 0.65, marginBottom: '2px' } }, '阶段 → harness · 模型组'),
+            h('div', { style: { opacity: 0.65, marginBottom: '2px' } }, '阶段 → harness · 模型组 · 思考强度'),
             stages.map(function (stage) {
               var entry = roleModels[stage] || null
               var group = entry && (entry.group || entry.model) ? entry.group || entry.model : dispatch.model || 'auto'
@@ -4490,7 +4498,11 @@ window.__ModuleLoader__.load({
                 'div',
                 { key: stage, style: { display: 'flex', justifyContent: 'space-between', gap: '8px' } },
                 h('span', null, stage),
-                h('span', { style: { opacity: 0.8 } }, (arms[stage] || 'dsh') + ' · ' + group),
+                h(
+                  'span',
+                  { style: { opacity: 0.8 } },
+                  (arms[stage] || 'dsh') + ' · ' + group + (entry && entry.thinking ? ' · ' + entry.thinking : ''),
+                ),
               )
             }),
           ),

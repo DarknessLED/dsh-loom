@@ -198,13 +198,20 @@ function plainText(stdout) {
  * and Gemini CLI needs `--approval-mode yolo` or its write tools stay
  * unauthorised.
  */
-export function armInvocation({ kind, paths, model, prompt, key = 'magpie' }) {
+export function armInvocation({ kind, paths, model, prompt, key = 'magpie', effort = null }) {
   const text = String(prompt ?? '')
   const chosen = model || DEFAULT_ARM_MODEL
+  // Levels are not portable: cc takes `low|medium|high|xhigh|max`, codex takes
+  // `minimal|low|medium|high|xhigh`. `max` is cc's word for the top, so codex gets
+  // `xhigh`; anything unrecognised is dropped rather than passed on, because a
+  // harness that rejects an unknown level loses the whole run.
+  const level = typeof effort === 'string' ? effort.trim().toLowerCase() : ''
+  const ccEffort = ['low', 'medium', 'high', 'xhigh', 'max'].includes(level) ? level : null
+  const codexEffort = level === 'max' ? 'xhigh' : ['minimal', 'low', 'medium', 'high', 'xhigh'].includes(level) ? level : null
   if (kind === 'cc') {
     return {
       command: paths.binary,
-      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', chosen, '--output-format', 'json', text],
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', chosen, ...(ccEffort ? ['--effort', ccEffort] : []), '--output-format', 'json', text],
       env: { ANTHROPIC_BASE_URL: paths.baseUrl, ANTHROPIC_AUTH_TOKEN: key },
       parse: wholeJson(['result', 'response', 'text']),
     }
@@ -221,6 +228,7 @@ export function armInvocation({ kind, paths, model, prompt, key = 'magpie' }) {
         '-c', `model_providers.magpie.base_url=${paths.baseUrl}/v1`,
         '-c', 'model_providers.magpie.env_key=MAGPIE_GATEWAY_KEY',
         '-c', 'model_providers.magpie.wire_api=responses',
+        ...(codexEffort ? ['-c', `model_reasoning_effort=${codexEffort}`] : []),
         '--sandbox', 'danger-full-access',
         '--skip-git-repo-check',
         text,
@@ -262,6 +270,7 @@ export async function runViaCli({
   prompt,
   arm,
   model,
+  effort = null,
   timeoutMs = 20 * 60_000,
   env = process.env,
   home = homedir(),
@@ -273,7 +282,7 @@ export async function runViaCli({
     return { ok: false, reply: null, error: route?.reason ?? `no CLI transport for ${arm}`, wallMs: 0, timedOut: false }
   }
   const key = magpieKey({ home, env })
-  const plan = armInvocation({ kind: route.kind, paths: route.paths, model, prompt, key })
+  const plan = armInvocation({ kind: route.kind, paths: route.paths, model, prompt, key, effort })
   if (!plan) {
     return { ok: false, reply: null, error: `no argv for ${arm}`, wallMs: 0, timedOut: false }
   }
