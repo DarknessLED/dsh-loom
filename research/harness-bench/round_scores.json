@@ -1,0 +1,53 @@
+{
+ "note": "verify_iso.py scores. dsh/cc from C:\\hb3; codex from C:\\hb5 (round 4); gcli = Gemini CLI 0.71.1 on C:\\hb6; agy = Antigravity CLI 1.5.18 on C:\\hb9 (8/8).",
+ "dsh": {
+  "t1_bugfix": 2,
+  "t2_feature": 2,
+  "t3_refactor": 2,
+  "t4_bugfix": 2,
+  "t5_refactor": 2,
+  "t6_regression": 2,
+  "t7_contract": 2,
+  "t8_debug": 2
+ },
+ "cc": {
+  "t1_bugfix": 2,
+  "t2_feature": 2,
+  "t3_refactor": 2,
+  "t4_bugfix": 2,
+  "t5_refactor": 2,
+  "t6_regression": 2,
+  "t7_contract": 2,
+  "t8_debug": 2
+ },
+ "codex": {
+  "t1_bugfix": 2,
+  "t2_feature": 2,
+  "t3_refactor": 2,
+  "t4_bugfix": 2,
+  "t5_refactor": 2,
+  "t6_regression": 2,
+  "t7_contract": 1,
+  "t8_debug": 2
+ },
+ "gcli": {
+  "t1_bugfix": 2,
+  "t2_feature": 2,
+  "t3_refactor": 2,
+  "t4_bugfix": 2,
+  "t5_refactor": 2,
+  "t6_regression": 2,
+  "t7_contract": 2,
+  "t8_debug": 2
+ },
+ "agy": {
+  "t1_bugfix": 2,
+  "t2_feature": 2,
+  "t3_refactor": 2,
+  "t4_bugfix": 2,
+  "t5_refactor": 2,
+  "t6_regression": 2,
+  "t7_contract": 2,
+  "t8_debug": 2
+ }
+}

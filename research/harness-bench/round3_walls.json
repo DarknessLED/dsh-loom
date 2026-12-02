@@ -1,0 +1,34 @@
+{
+ "t4_bugfix": {
+  "wall_s": 27.2,
+  "phase": "done"
+ },
+ "t8_debug": {
+  "wall_s": 105.1,
+  "phase": "done"
+ },
+ "t6_regression": {
+  "wall_s": 20.4,
+  "phase": "done"
+ },
+ "t3_refactor": {
+  "wall_s": 44.8,
+  "phase": "done"
+ },
+ "t2_feature": {
+  "wall_s": 18.3,
+  "phase": "done"
+ },
+ "t1_bugfix": {
+  "wall_s": 38.8,
+  "phase": "done"
+ },
+ "t7_contract": {
+  "wall_s": 24.8,
+  "phase": "done"
+ },
+ "t5_refactor": {
+  "wall_s": 303.2,
+  "phase": "done"
+ }
+}

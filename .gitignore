@@ -34,3 +34,20 @@ research/wave9/src/
 
 # UI screenshot scratch (local only; regenerate with scripts/panel-preview.mjs)
 .oil-ui/
+
+# Harness bench: the measurements behind docs/dispatch-2026-11-28.md and
+# src/dispatch/stage-plan.js are checked in, but these five captures quote raw
+# session traffic and carry live-looking sk- keys, so they stay local.
+research/harness-bench/__pycache__/
+research/harness-bench/runs/
+research/harness-bench/shell_rounds.json
+research/harness-bench/telemetry.json
+research/harness-bench/telemetry_iso.json
+research/harness-bench/telemetry_iso.bak-4arms.json
+research/harness-bench/telemetry_iso.r2r3.json
+
+# The Pareto sweep is 18 MB of scraped leaderboard pages, not a source.
+research/plans-pareto/
+# Python bytecode left behind by the bench scripts.
+__pycache__/
+*.pyc

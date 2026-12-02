@@ -1,0 +1,42 @@
+{
+ "r1": {
+  "shell": "windows-powershell-5.1",
+  "shell_calls": 93,
+  "failed": 30,
+  "failure_rate": 0.32,
+  "patch_failures": 23,
+  "write_attempts": 45,
+  "output_tokens": 34869,
+  "wall_s": 436.9
+ },
+ "r2": {
+  "shell": "pwsh-7.7",
+  "shell_calls": 88,
+  "failed": 30,
+  "failure_rate": 0.34,
+  "patch_failures": 24,
+  "write_attempts": 46,
+  "output_tokens": 26731,
+  "wall_s": 405.8
+ },
+ "r3": {
+  "shell": "pwsh-7.7 + catalog(shell_command)",
+  "shell_calls": 44,
+  "failed": 6,
+  "failure_rate": 0.14,
+  "patch_failures": 0,
+  "write_attempts": 9,
+  "output_tokens": 13406,
+  "wall_s": 582.6
+ },
+ "r4": {
+  "shell": "pwsh-7.7 + catalog(unified_exec)",
+  "shell_calls": 41,
+  "failed": 0,
+  "failure_rate": 0.0,
+  "patch_failures": 0,
+  "write_attempts": 12,
+  "output_tokens": 8950,
+  "wall_s": 207.8
+ }
+}

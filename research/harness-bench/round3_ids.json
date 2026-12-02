@@ -1,0 +1,10 @@
+{
+ "t1_bugfix": "01a21ab8-4a26-75b2-ba4e-f7f7adb39503",
+ "t2_feature": "01a21ab9-4e5c-7f00-b3ac-f061d55c4e07",
+ "t3_refactor": "01a21aba-3b96-79b1-85ff-0c7798411639",
+ "t4_bugfix": "01a21abb-2919-7cf0-aafb-ab43515202d5",
+ "t5_refactor": "01a21abb-cf07-76f3-bdf6-1e672f3c691d",
+ "t6_regression": "01a21ac0-acfb-7cb3-baa3-89b24795f167",
+ "t7_contract": "01a21ac1-3340-7b03-8f48-369b91e0c451",
+ "t8_debug": "01a21ac1-caf3-7872-b44f-5be19cbf4a34"
+}

@@ -1,0 +1,870 @@
+{
+ "t1_bugfix": {
+  "session_id": "b5e23f90-8973-4c4f-a4b5-5b4330541b6d",
+  "response": "修好了 `pricing.py`：折扣门槛改为 `>=`，税额按折后金额计算，并用 `Decimal` + `ROUND_HALF_UP` 做四舍五入，同时对负数 subtotal/tax_rate 抛 `ValueError`；`sh run.sh` 已通过（10 个用例，退出码 0）。",
+  "stats": {
+   "models": {
+    "group/auto-deepseek-v4-1-flash": {
+     "api": {
+      "totalRequests": 5,
+      "totalErrors": 0,
+      "totalLatencyMs": 15022,
+      "errorsByType": {}
+     },
+     "tokens": {
+      "input": 2596,
+      "prompt": 61604,
+      "candidates": 1043,
+      "total": 63018,
+      "cached": 59008,
+      "thoughts": 371,
+      "tool": 0
+     },
+     "roles": {
+      "main": {
+       "totalRequests": 5,
+       "totalErrors": 0,
+       "totalLatencyMs": 15022,
+       "tokens": {
+        "input": 2596,
+        "prompt": 61604,
+        "candidates": 1043,
+        "total": 63018,
+        "cached": 59008,
+        "thoughts": 371,
+        "tool": 0
+       }
+      }
+     }
+    }
+   },
+   "tools": {
+    "totalCalls": 7,
+    "totalSuccess": 7,
+    "totalFail": 0,
+    "totalDurationMs": 6874,
+    "totalDecisions": {
+     "accept": 7,
+     "reject": 0,
+     "modify": 0,
+     "auto_accept": 0
+    },
+    "byName": {
+     "update_topic": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 13,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "read_file": {
+      "count": 3,
+      "success": 3,
+      "fail": 0,
+      "durationMs": 89,
+      "decisions": {
+       "accept": 3,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "write_file": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 20,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "run_shell_command": {
+      "count": 2,
+      "success": 2,
+      "fail": 0,
+      "durationMs": 6752,
+      "decisions": {
+       "accept": 2,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     }
+    }
+   },
+   "files": {
+    "totalLinesAdded": 18,
+    "totalLinesRemoved": 6
+   }
+  },
+  "_wall_s": 25.5,
+  "_exit": 0,
+  "_stderr": "Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.\nYOLO mode is enabled. All tool calls will be automatically approved.\nYOLO mode is enabled. All tool calls will be automatically approved.\nRipgrep is not available. Falling back to GrepTool.\n"
+ },
+ "t2_feature": {
+  "session_id": "8a8fa1f8-0a9c-4366-bc07-11efb68bd995",
+  "response": "我按 docstring 的 6 条规格实现了 `truncate_words`（先归一化空白，按空格切词，`n<0` 抛 `ValueError`，`n==0` 或空文本返回 `\"\"`，超过 `n` 个词时拼接前 `n` 词并追加单个 `…`），`sh run.sh` 已通过（10 个测试，退出码 0）。",
+  "stats": {
+   "models": {
+    "group/auto-deepseek-v4-1-flash": {
+     "api": {
+      "totalRequests": 4,
+      "totalErrors": 0,
+      "totalLatencyMs": 11463,
+      "errorsByType": {}
+     },
+     "tokens": {
+      "input": 855,
+      "prompt": 47319,
+      "candidates": 670,
+      "total": 48304,
+      "cached": 46464,
+      "thoughts": 315,
+      "tool": 0
+     },
+     "roles": {
+      "main": {
+       "totalRequests": 4,
+       "totalErrors": 0,
+       "totalLatencyMs": 11463,
+       "tokens": {
+        "input": 855,
+        "prompt": 47319,
+        "candidates": 670,
+        "total": 48304,
+        "cached": 46464,
+        "thoughts": 315,
+        "tool": 0
+       }
+      }
+     }
+    }
+   },
+   "tools": {
+    "totalCalls": 6,
+    "totalSuccess": 6,
+    "totalFail": 0,
+    "totalDurationMs": 2002,
+    "totalDecisions": {
+     "accept": 6,
+     "reject": 0,
+     "modify": 0,
+     "auto_accept": 0
+    },
+    "byName": {
+     "update_topic": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 15,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "read_file": {
+      "count": 3,
+      "success": 3,
+      "fail": 0,
+      "durationMs": 87,
+      "decisions": {
+       "accept": 3,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "replace": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 18,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "run_shell_command": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 1882,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     }
+    }
+   },
+   "files": {
+    "totalLinesAdded": 12,
+    "totalLinesRemoved": 1
+   }
+  },
+  "_wall_s": 16.9,
+  "_exit": 0,
+  "_stderr": "Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.\nYOLO mode is enabled. All tool calls will be automatically approved.\nYOLO mode is enabled. All tool calls will be automatically approved.\nRipgrep is not available. Falling back to GrepTool.\n"
+ },
+ "t3_refactor": {
+  "session_id": "fd527289-811f-4cb9-ba70-381b8b76e3de",
+  "response": "已将邮箱校验统一收敛到 `validate.is_valid_email(value)`：`validate.py` 保留 `EMAIL_PATTERN` 并只编译一次，`user.py`、`order.py` 删掉各自的 pattern 与 `re.compile`，改为调用该函数；`sh run.sh` 通过（7 个测试 OK，退出码 0）。",
+  "stats": {
+   "models": {
+    "group/auto-deepseek-v4-1-flash": {
+     "api": {
+      "totalRequests": 5,
+      "totalErrors": 0,
+      "totalLatencyMs": 14183,
+      "errorsByType": {}
+     },
+     "tokens": {
+      "input": 7610,
+      "prompt": 60986,
+      "candidates": 940,
+      "total": 62247,
+      "cached": 53376,
+      "thoughts": 321,
+      "tool": 0
+     },
+     "roles": {
+      "main": {
+       "totalRequests": 5,
+       "totalErrors": 0,
+       "totalLatencyMs": 14183,
+       "tokens": {
+        "input": 7610,
+        "prompt": 60986,
+        "candidates": 940,
+        "total": 62247,
+        "cached": 53376,
+        "thoughts": 321,
+        "tool": 0
+       }
+      }
+     }
+    }
+   },
+   "tools": {
+    "totalCalls": 11,
+    "totalSuccess": 11,
+    "totalFail": 0,
+    "totalDurationMs": 14489,
+    "totalDecisions": {
+     "accept": 11,
+     "reject": 0,
+     "modify": 0,
+     "auto_accept": 0
+    },
+    "byName": {
+     "update_topic": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 16,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "read_file": {
+      "count": 5,
+      "success": 5,
+      "fail": 0,
+      "durationMs": 175,
+      "decisions": {
+       "accept": 5,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "write_file": {
+      "count": 3,
+      "success": 3,
+      "fail": 0,
+      "durationMs": 116,
+      "decisions": {
+       "accept": 3,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "run_shell_command": {
+      "count": 2,
+      "success": 2,
+      "fail": 0,
+      "durationMs": 14182,
+      "decisions": {
+       "accept": 2,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     }
+    }
+   },
+   "files": {
+    "totalLinesAdded": 12,
+    "totalLinesRemoved": 13
+   }
+  },
+  "_wall_s": 33.2,
+  "_exit": 0,
+  "_stderr": "Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.\nYOLO mode is enabled. All tool calls will be automatically approved.\nYOLO mode is enabled. All tool calls will be automatically approved.\nRipgrep is not available. Falling back to GrepTool.\n"
+ },
+ "t4_bugfix": {
+  "session_id": "eba95084-0a1b-4dd7-905d-8cce9c6c7620",
+  "response": "修复了 `ratelimit.py` 中的 `Bucket.take()`：加入参数校验（`n<0` 或时间倒退抛 `ValueError`）、按容量封顶补充令牌，并在失败/`n==0` 时正确推进 `last`。`sh run.sh` 7 个用例全部通过，退出码 0。",
+  "stats": {
+   "models": {
+    "group/auto-deepseek-v4-1-flash": {
+     "api": {
+      "totalRequests": 5,
+      "totalErrors": 0,
+      "totalLatencyMs": 13865,
+      "errorsByType": {}
+     },
+     "tokens": {
+      "input": 7623,
+      "prompt": 60743,
+      "candidates": 904,
+      "total": 61784,
+      "cached": 53120,
+      "thoughts": 137,
+      "tool": 0
+     },
+     "roles": {
+      "main": {
+       "totalRequests": 5,
+       "totalErrors": 0,
+       "totalLatencyMs": 13865,
+       "tokens": {
+        "input": 7623,
+        "prompt": 60743,
+        "candidates": 904,
+        "total": 61784,
+        "cached": 53120,
+        "thoughts": 137,
+        "tool": 0
+       }
+      }
+     }
+    }
+   },
+   "tools": {
+    "totalCalls": 6,
+    "totalSuccess": 6,
+    "totalFail": 0,
+    "totalDurationMs": 11263,
+    "totalDecisions": {
+     "accept": 6,
+     "reject": 0,
+     "modify": 0,
+     "auto_accept": 0
+    },
+    "byName": {
+     "read_file": {
+      "count": 3,
+      "success": 3,
+      "fail": 0,
+      "durationMs": 81,
+      "decisions": {
+       "accept": 3,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "write_file": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 31,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "run_shell_command": {
+      "count": 2,
+      "success": 2,
+      "fail": 0,
+      "durationMs": 11151,
+      "decisions": {
+       "accept": 2,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     }
+    }
+   },
+   "files": {
+    "totalLinesAdded": 8,
+    "totalLinesRemoved": 3
+   }
+  },
+  "_wall_s": 29.9,
+  "_exit": 0,
+  "_stderr": "Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.\nYOLO mode is enabled. All tool calls will be automatically approved.\nYOLO mode is enabled. All tool calls will be automatically approved.\nRipgrep is not available. Falling back to GrepTool.\n"
+ },
+ "t5_refactor": {
+  "session_id": "1daad92f-5dda-43ef-b202-8062f5bf6da3",
+  "response": "我按 `notify.py` 文档字符串实现了 `notify_when`（空地址或无 `@` 返回 False，`confirmed_only=False` 时直接返回 True，`confirmed_only=True` 时还要求 `confirmed`），并把 `billing.py`、`shipping.py` 的内联判断改为调用它（分别传 `True` + 确认标志、`False`），`sh run.sh` 两个测试全部通过（退出码 0）。",
+  "stats": {
+   "models": {
+    "group/auto-deepseek-v4-1-flash": {
+     "api": {
+      "totalRequests": 6,
+      "totalErrors": 0,
+      "totalLatencyMs": 19510,
+      "errorsByType": {}
+     },
+     "tokens": {
+      "input": 9610,
+      "prompt": 75018,
+      "candidates": 1298,
+      "total": 76563,
+      "cached": 65408,
+      "thoughts": 247,
+      "tool": 0
+     },
+     "roles": {
+      "main": {
+       "totalRequests": 6,
+       "totalErrors": 0,
+       "totalLatencyMs": 19510,
+       "tokens": {
+        "input": 9610,
+        "prompt": 75018,
+        "candidates": 1298,
+        "total": 76563,
+        "cached": 65408,
+        "thoughts": 247,
+        "tool": 0
+       }
+      }
+     }
+    }
+   },
+   "tools": {
+    "totalCalls": 12,
+    "totalSuccess": 12,
+    "totalFail": 0,
+    "totalDurationMs": 4580,
+    "totalDecisions": {
+     "accept": 12,
+     "reject": 0,
+     "modify": 0,
+     "auto_accept": 0
+    },
+    "byName": {
+     "update_topic": {
+      "count": 3,
+      "success": 3,
+      "fail": 0,
+      "durationMs": 31,
+      "decisions": {
+       "accept": 3,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "read_file": {
+      "count": 5,
+      "success": 5,
+      "fail": 0,
+      "durationMs": 219,
+      "decisions": {
+       "accept": 5,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "replace": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 40,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "write_file": {
+      "count": 2,
+      "success": 2,
+      "fail": 0,
+      "durationMs": 161,
+      "decisions": {
+       "accept": 2,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "run_shell_command": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 4129,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     }
+    }
+   },
+   "files": {
+    "totalLinesAdded": 11,
+    "totalLinesRemoved": 9
+   }
+  },
+  "_wall_s": 27.6,
+  "_exit": 0,
+  "_stderr": "Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.\nYOLO mode is enabled. All tool calls will be automatically approved.\nYOLO mode is enabled. All tool calls will be automatically approved.\nRipgrep is not available. Falling back to GrepTool.\n"
+ },
+ "t6_regression": {
+  "session_id": "69a9c217-07f4-4b7f-b845-b16db8af28e8",
+  "response": "`report.py` 里的 `label_for` 现在直接按规格构造标签：用 `[a-zA-Z0-9]+` 切出词序列（非字母数字串自然折叠为单个空格、首尾分隔符被丢弃），每词 `capitalize()` 后以单空格连接，不再复用把键小写并下划线连接的 `normalize_key`。\n\n验证结果：`sh run.sh` 通过（`test_report` 5 项 OK），`python -m unittest discover` 全仓库 8 项测试全绿；`core.py` 与 `test_*.py` 均未改动。",
+  "stats": {
+   "models": {
+    "group/auto-deepseek-v4-1-flash": {
+     "api": {
+      "totalRequests": 7,
+      "totalErrors": 0,
+      "totalLatencyMs": 23061,
+      "errorsByType": {}
+     },
+     "tokens": {
+      "input": 8447,
+      "prompt": 88319,
+      "candidates": 1350,
+      "total": 90508,
+      "cached": 79872,
+      "thoughts": 839,
+      "tool": 0
+     },
+     "roles": {
+      "main": {
+       "totalRequests": 7,
+       "totalErrors": 0,
+       "totalLatencyMs": 23061,
+       "tokens": {
+        "input": 8447,
+        "prompt": 88319,
+        "candidates": 1350,
+        "total": 90508,
+        "cached": 79872,
+        "thoughts": 839,
+        "tool": 0
+       }
+      }
+     }
+    }
+   },
+   "tools": {
+    "totalCalls": 12,
+    "totalSuccess": 9,
+    "totalFail": 3,
+    "totalDurationMs": 20145,
+    "totalDecisions": {
+     "accept": 9,
+     "reject": 0,
+     "modify": 0,
+     "auto_accept": 0
+    },
+    "byName": {
+     "read_file": {
+      "count": 6,
+      "success": 6,
+      "fail": 0,
+      "durationMs": 282,
+      "decisions": {
+       "accept": 6,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "replace": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 18,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "run_shell_command": {
+      "count": 5,
+      "success": 2,
+      "fail": 3,
+      "durationMs": 19845,
+      "decisions": {
+       "accept": 2,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     }
+    }
+   },
+   "files": {
+    "totalLinesAdded": 4,
+    "totalLinesRemoved": 2
+   }
+  },
+  "_wall_s": 39.0,
+  "_exit": 0,
+  "_stderr": "Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.\nYOLO mode is enabled. All tool calls will be automatically approved.\nYOLO mode is enabled. All tool calls will be automatically approved.\nRipgrep is not available. Falling back to GrepTool.\nError executing tool run_shell_command: Tool execution denied by policy.\nError executing tool run_shell_command: Tool execution denied by policy.\nError executing tool run_shell_command: Tool execution denied by policy.\n"
+ },
+ "t7_contract": {
+  "session_id": "502b6907-eddc-4cca-a8bd-58cfd8eb1367",
+  "response": "已实现 `duration.py` 的 `humanise`：按阈值向下取整到秒/分/时/天，短风格输出 `45s`/`2m`/`3h`/`2d`，长风格输出带单复数的完整单位（`1 minute`/`2 hours`），负数与未知风格抛 `ValueError`；`sh run.sh` 已通过（10 个测试，退出码 0）。",
+  "stats": {
+   "models": {
+    "group/auto-deepseek-v4-1-flash": {
+     "api": {
+      "totalRequests": 4,
+      "totalErrors": 0,
+      "totalLatencyMs": 12153,
+      "errorsByType": {}
+     },
+     "tokens": {
+      "input": 8767,
+      "prompt": 48191,
+      "candidates": 879,
+      "total": 49250,
+      "cached": 39424,
+      "thoughts": 180,
+      "tool": 0
+     },
+     "roles": {
+      "main": {
+       "totalRequests": 4,
+       "totalErrors": 0,
+       "totalLatencyMs": 12153,
+       "tokens": {
+        "input": 8767,
+        "prompt": 48191,
+        "candidates": 879,
+        "total": 49250,
+        "cached": 39424,
+        "thoughts": 180,
+        "tool": 0
+       }
+      }
+     }
+    }
+   },
+   "tools": {
+    "totalCalls": 8,
+    "totalSuccess": 8,
+    "totalFail": 0,
+    "totalDurationMs": 3003,
+    "totalDecisions": {
+     "accept": 8,
+     "reject": 0,
+     "modify": 0,
+     "auto_accept": 0
+    },
+    "byName": {
+     "update_topic": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 16,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "read_file": {
+      "count": 5,
+      "success": 5,
+      "fail": 0,
+      "durationMs": 202,
+      "decisions": {
+       "accept": 5,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "replace": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 17,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "run_shell_command": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 2768,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     }
+    }
+   },
+   "files": {
+    "totalLinesAdded": 19,
+    "totalLinesRemoved": 1
+   }
+  },
+  "_wall_s": 19.2,
+  "_exit": 0,
+  "_stderr": "Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.\nYOLO mode is enabled. All tool calls will be automatically approved.\nYOLO mode is enabled. All tool calls will be automatically approved.\nRipgrep is not available. Falling back to GrepTool.\n"
+ },
+ "t8_debug": {
+  "session_id": "2e6992a4-5051-4e4b-b187-29dda360e2a8",
+  "response": "`sh run.sh` 6/6 通过、`python -m unittest -q test_units` 5/5 通过，退出码均为 0。\n\n改动：把折扣从按单行计价改为按购物车小计（原价总和）选择档位、再对每行应用同一百分比（`pricing.py` 抽出 `discount_percent`，`totals.py` 的 `subtotal_cents` 改用购物车级规则），单行 API 行为保持不变。",
+  "stats": {
+   "models": {
+    "group/auto-deepseek-v4-1-flash": {
+     "api": {
+      "totalRequests": 6,
+      "totalErrors": 0,
+      "totalLatencyMs": 21687,
+      "errorsByType": {}
+     },
+     "tokens": {
+      "input": 9967,
+      "prompt": 77295,
+      "candidates": 1224,
+      "total": 79759,
+      "cached": 67328,
+      "thoughts": 1240,
+      "tool": 0
+     },
+     "roles": {
+      "main": {
+       "totalRequests": 6,
+       "totalErrors": 0,
+       "totalLatencyMs": 21687,
+       "tokens": {
+        "input": 9967,
+        "prompt": 77295,
+        "candidates": 1224,
+        "total": 79759,
+        "cached": 67328,
+        "thoughts": 1240,
+        "tool": 0
+       }
+      }
+     }
+    }
+   },
+   "tools": {
+    "totalCalls": 11,
+    "totalSuccess": 11,
+    "totalFail": 0,
+    "totalDurationMs": 10717,
+    "totalDecisions": {
+     "accept": 11,
+     "reject": 0,
+     "modify": 0,
+     "auto_accept": 0
+    },
+    "byName": {
+     "read_file": {
+      "count": 6,
+      "success": 6,
+      "fail": 0,
+      "durationMs": 219,
+      "decisions": {
+       "accept": 6,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "update_topic": {
+      "count": 1,
+      "success": 1,
+      "fail": 0,
+      "durationMs": 4,
+      "decisions": {
+       "accept": 1,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "replace": {
+      "count": 2,
+      "success": 2,
+      "fail": 0,
+      "durationMs": 38,
+      "decisions": {
+       "accept": 2,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     },
+     "run_shell_command": {
+      "count": 2,
+      "success": 2,
+      "fail": 0,
+      "durationMs": 10456,
+      "decisions": {
+       "accept": 2,
+       "reject": 0,
+       "modify": 0,
+       "auto_accept": 0
+      }
+     }
+    }
+   },
+   "files": {
+    "totalLinesAdded": 14,
+    "totalLinesRemoved": 6
+   }
+  },
+  "_wall_s": 35.7,
+  "_exit": 0,
+  "_stderr": "Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.\nYOLO mode is enabled. All tool calls will be automatically approved.\nYOLO mode is enabled. All tool calls will be automatically approved.\nRipgrep is not available. Falling back to GrepTool.\n"
+ }
+}

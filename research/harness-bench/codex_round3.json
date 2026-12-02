@@ -1,0 +1,165 @@
+[
+ {
+  "task": "t1_bugfix",
+  "session": "01a21ab8-4a26-75b2-ba4e-f7f7adb39503",
+  "shell_calls": 6,
+  "shell_failed": 0,
+  "patch_tool_calls": 1,
+  "kinds": {
+   "read": 5,
+   "verify": 1,
+   "write": 0,
+   "other": 0
+  },
+  "input_tokens": 81060,
+  "cached_input": 71936,
+  "output_tokens": 1648,
+  "failures": []
+ },
+ {
+  "task": "t2_feature",
+  "session": "01a21ab9-4e5c-7f00-b3ac-f061d55c4e07",
+  "shell_calls": 3,
+  "shell_failed": 0,
+  "patch_tool_calls": 1,
+  "kinds": {
+   "read": 2,
+   "verify": 1,
+   "write": 0,
+   "other": 0
+  },
+  "input_tokens": 66213,
+  "cached_input": 62208,
+  "output_tokens": 463,
+  "failures": []
+ },
+ {
+  "task": "t3_refactor",
+  "session": "01a21aba-3b96-79b1-85ff-0c7798411639",
+  "shell_calls": 10,
+  "shell_failed": 3,
+  "patch_tool_calls": 1,
+  "kinds": {
+   "read": 8,
+   "verify": 1,
+   "write": 0,
+   "other": 1
+  },
+  "input_tokens": 90490,
+  "cached_input": 83456,
+  "output_tokens": 3171,
+  "failures": [
+   {
+    "kind": "other",
+    "exit": 127
+   },
+   {
+    "kind": "read",
+    "exit": 127
+   },
+   {
+    "kind": "read",
+    "exit": 127
+   }
+  ]
+ },
+ {
+  "task": "t4_bugfix",
+  "session": "01a21abb-2919-7cf0-aafb-ab43515202d5",
+  "shell_calls": 2,
+  "shell_failed": 0,
+  "patch_tool_calls": 1,
+  "kinds": {
+   "read": 1,
+   "verify": 1,
+   "write": 0,
+   "other": 0
+  },
+  "input_tokens": 54475,
+  "cached_input": 50176,
+  "output_tokens": 911,
+  "failures": []
+ },
+ {
+  "task": "t5_refactor",
+  "session": "01a21abb-cf07-76f3-bdf6-1e672f3c691d",
+  "shell_calls": 10,
+  "shell_failed": 2,
+  "patch_tool_calls": 2,
+  "kinds": {
+   "read": 8,
+   "verify": 1,
+   "write": 0,
+   "other": 1
+  },
+  "input_tokens": 156427,
+  "cached_input": 147840,
+  "output_tokens": 3405,
+  "failures": [
+   {
+    "kind": "read",
+    "exit": 127
+   },
+   {
+    "kind": "read",
+    "exit": 127
+   }
+  ]
+ },
+ {
+  "task": "t6_regression",
+  "session": "01a21ac0-acfb-7cb3-baa3-89b24795f167",
+  "shell_calls": 3,
+  "shell_failed": 1,
+  "patch_tool_calls": 1,
+  "kinds": {
+   "read": 2,
+   "verify": 1,
+   "write": 0,
+   "other": 0
+  },
+  "input_tokens": 69208,
+  "cached_input": 64512,
+  "output_tokens": 687,
+  "failures": [
+   {
+    "kind": "read",
+    "exit": 1
+   }
+  ]
+ },
+ {
+  "task": "t7_contract",
+  "session": "01a21ac1-3340-7b03-8f48-369b91e0c451",
+  "shell_calls": 4,
+  "shell_failed": 0,
+  "patch_tool_calls": 1,
+  "kinds": {
+   "read": 3,
+   "verify": 1,
+   "write": 0,
+   "other": 0
+  },
+  "input_tokens": 66838,
+  "cached_input": 62720,
+  "output_tokens": 594,
+  "failures": []
+ },
+ {
+  "task": "t8_debug",
+  "session": "01a21ac1-caf3-7872-b44f-5be19cbf4a34",
+  "shell_calls": 6,
+  "shell_failed": 0,
+  "patch_tool_calls": 1,
+  "kinds": {
+   "read": 3,
+   "verify": 3,
+   "write": 0,
+   "other": 0
+  },
+  "input_tokens": 89147,
+  "cached_input": 81792,
+  "output_tokens": 2527,
+  "failures": []
+ }
+]

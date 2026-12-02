@@ -1,0 +1,74 @@
+{
+ "t3_refactor": {
+  "task": "t3_refactor",
+  "session": "01a21ac8-4fc7-7f42-b0d2-12ab13d83542",
+  "startedAt": 1795745663016,
+  "endedAt": 1795745688266,
+  "wall_s": 25.2,
+  "phase": "done",
+  "exitCode": 0
+ },
+ "t6_regression": {
+  "task": "t6_regression",
+  "session": "01a21aca-2db9-78e3-945b-f3e3eb9b696e",
+  "startedAt": 1795745785118,
+  "endedAt": 1795745803785,
+  "wall_s": 18.7,
+  "phase": "done",
+  "exitCode": 0
+ },
+ "t2_feature": {
+  "task": "t2_feature",
+  "session": "01a21ac7-c9a9-7463-9cda-1ba8548e41c2",
+  "startedAt": 1795745628416,
+  "endedAt": 1795745649269,
+  "wall_s": 20.9,
+  "phase": "done",
+  "exitCode": 0
+ },
+ "t7_contract": {
+  "task": "t7_contract",
+  "session": "01a21aca-b09f-7840-819d-5940ef0a8bf9",
+  "startedAt": 1795745818246,
+  "endedAt": 1795745839349,
+  "wall_s": 21.1,
+  "phase": "done",
+  "exitCode": 0
+ },
+ "t8_debug": {
+  "task": "t8_debug",
+  "session": "01a21acb-8689-78d3-8922-6d980d3493a5",
+  "startedAt": 1795745872998,
+  "endedAt": 1795745910749,
+  "wall_s": 37.8,
+  "phase": "done",
+  "exitCode": 0
+ },
+ "t4_bugfix": {
+  "task": "t4_bugfix",
+  "session": "01a21ac8-edb6-7a63-a32a-e466024898ea",
+  "startedAt": 1795745702809,
+  "endedAt": 1795745728333,
+  "wall_s": 25.5,
+  "phase": "done",
+  "exitCode": 0
+ },
+ "t5_refactor": {
+  "task": "t5_refactor",
+  "session": "01a21ac9-8b9f-7f50-a168-2e973e1f1163",
+  "startedAt": 1795745743145,
+  "endedAt": 1795745770902,
+  "wall_s": 27.8,
+  "phase": "done",
+  "exitCode": 0
+ },
+ "t1_bugfix": {
+  "task": "t1_bugfix",
+  "session": "01a21ac6-ffac-7933-85c0-683fae98a964",
+  "startedAt": 1795745576641,
+  "endedAt": 1795745607476,
+  "wall_s": 30.8,
+  "phase": "done",
+  "exitCode": 0
+ }
+}

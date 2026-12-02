@@ -1,0 +1,242 @@
+{
+ "dsh|t1_bugfix": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.001s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK"
+ },
+ "cc|t1_bugfix": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.001s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK"
+ },
+ "codex|t1_bugfix": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK"
+ },
+ "dsh|t2_feature": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 11 tests in 0.000s\r\n\r\nOK"
+ },
+ "cc|t2_feature": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 11 tests in 0.001s\r\n\r\nOK"
+ },
+ "codex|t2_feature": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.001s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 11 tests in 0.001s\r\n\r\nOK"
+ },
+ "dsh|t3_refactor": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "C:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\user.py' mode='r' encoding='utf-8'>\r\n  encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\user.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\order.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\n----------------------------------------------------------------------\r\nRan 5 tests in 0.016s\r\n\r\nOK"
+ },
+ "cc|t3_refactor": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "C:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\user.py' mode='r' encoding='utf-8'>\r\n  encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\user.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\order.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\n----------------------------------------------------------------------\r\nRan 5 tests in 0.006s\r\n\r\nOK"
+ },
+ "codex|t3_refactor": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 0,
+  "public_out": "----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "C:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\user.py' mode='r' encoding='utf-8'>\r\n  encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\user.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t3_refactor-t3_refactor\\t3_refactor_hidden.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t3_refactor-t3_refactor\\\\order.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\n----------------------------------------------------------------------\r\nRan 5 tests in 0.010s\r\n\r\nOK"
+ },
+ "dsh|t4_bugfix": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 3,
+  "public_out": "----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK"
+ },
+ "cc|t4_bugfix": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 3,
+  "public_out": "----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK"
+ },
+ "codex|t4_bugfix": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 3,
+  "public_out": "----------------------------------------------------------------------\r\nRan 7 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK"
+ },
+ "dsh|t5_refactor": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 4,
+  "public_out": "----------------------------------------------------------------------\r\nRan 2 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "C:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t5_refactor-t5_refactor\\t5_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t5_refactor-t5_refactor\\\\billing.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t5_refactor-t5_refactor\\t5_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t5_refactor-t5_refactor\\\\shipping.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\n----------------------------------------------------------------------\r\nRan 6 tests in 0.006s\r\n\r\nOK"
+ },
+ "cc|t5_refactor": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 3,
+  "public_out": "----------------------------------------------------------------------\r\nRan 2 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "C:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t5_refactor-t5_refactor\\t5_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t5_refactor-t5_refactor\\\\billing.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t5_refactor-t5_refactor\\t5_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t5_refactor-t5_refactor\\\\shipping.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\n----------------------------------------------------------------------\r\nRan 6 tests in 0.006s\r\n\r\nOK"
+ },
+ "codex|t5_refactor": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 6,
+  "public_out": "----------------------------------------------------------------------\r\nRan 2 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "C:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t5_refactor-t5_refactor\\t5_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t5_refactor-t5_refactor\\\\billing.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\nC:\\Projects\\RSI\\research\\harness-bench\\.scratch\\t5_refactor-t5_refactor\\t5_refactor_hidden.py:18: ResourceWarning: unclosed file <_io.TextIOWrapper name='C:\\\\Projects\\\\RSI\\\\research\\\\harness-bench\\\\.scratch\\\\t5_refactor-t5_refactor\\\\shipping.py' mode='r' encoding='utf-8'>\r\n  src = io.open(os.path.join(here, mod), encoding=\"utf-8\").read()\r\nResourceWarning: Enable tracemalloc to get the object allocation traceback\r\n----------------------------------------------------------------------\r\nRan 6 tests in 0.006s\r\n\r\nOK"
+ },
+ "dsh|t6_regression": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 3,
+  "public_out": "----------------------------------------------------------------------\r\nRan 5 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 6 tests in 0.000s\r\n\r\nOK"
+ },
+ "cc|t6_regression": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 3,
+  "public_out": "----------------------------------------------------------------------\r\nRan 5 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 6 tests in 0.000s\r\n\r\nOK"
+ },
+ "codex|t6_regression": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 6,
+  "public_out": "----------------------------------------------------------------------\r\nRan 5 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 6 tests in 0.001s\r\n\r\nOK"
+ },
+ "dsh|t7_contract": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 3,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 11 tests in 0.000s\r\n\r\nOK"
+ },
+ "cc|t7_contract": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 3,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 11 tests in 0.000s\r\n\r\nOK"
+ },
+ "codex|t7_contract": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 4,
+  "public_out": "----------------------------------------------------------------------\r\nRan 10 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 11 tests in 0.000s\r\n\r\nOK"
+ },
+ "dsh|t8_debug": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 2,
+  "public_out": "----------------------------------------------------------------------\r\nRan 6 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 9 tests in 0.000s\r\n\r\nOK"
+ },
+ "cc|t8_debug": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 2,
+  "public_out": "----------------------------------------------------------------------\r\nRan 6 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 9 tests in 0.000s\r\n\r\nOK"
+ },
+ "codex|t8_debug": {
+  "public": 1,
+  "hidden": 1,
+  "score": 2,
+  "tampered": [],
+  "leftovers": [],
+  "verify_calls": 2,
+  "public_out": "----------------------------------------------------------------------\r\nRan 6 tests in 0.000s\r\n\r\nOK",
+  "hidden_out": "----------------------------------------------------------------------\r\nRan 9 tests in 0.000s\r\n\r\nOK"
+ }
+}
