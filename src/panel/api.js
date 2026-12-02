@@ -463,7 +463,10 @@ export function panelState({ runtime, config } = {}) {
       // allowed to run it. The two are separate: `arms` is what the plan names,
       // `armExecution` says whether naming has become executing.
       arms: Object.fromEntries(STAGES.map((stage) => [stage, ARMS[stage]?.arm ?? null])),
-      armExecution: config?.session?.dispatch?.armExecution === 'execute' ? 'execute' : 'off',
+      // Read through the Auto preferences, not the raw config: the page's own
+      // switch is the last word on this install, and a panel that reported the
+      // config default would show `off` to an operator who just turned it on.
+      armExecution: auto.config?.session?.dispatch?.armExecution === 'execute' ? 'execute' : 'off',
       model: typeof config?.session?.dispatch?.models?.default === 'string' ? config.session.dispatch.models.default : null,
       // Where the role list is read from, and what each role would be given.
       // A reader of this panel has to be able to see that `implement` wants the
@@ -491,6 +494,7 @@ export function panelState({ runtime, config } = {}) {
         groups: auto.auto?.groups ?? null,
         models: auto.auto?.models ?? null,
         modelPlan: auto.auto?.modelPlan ?? null,
+        execution: auto.auto?.execution ?? null,
       },
       // Every model this install declares, not only the gateway's routing
       // groups. The page's right-hand column is a choice over these; a catalog
@@ -586,6 +590,14 @@ export function panelAction({ runtime, config }, body) {
     const on = body.enabled === true || body.on === true
     runtime.setSettings({ plan: on }, { by: 'human:panel', reason: body.reason ?? null })
     return { ok: true, planning: panelState({ runtime, config }).planning }
+  }
+  if (action === 'execution') {
+    // Off is the shipped state and `execute` spends another account's quota,
+    // so it is a named preference with its own action rather than a silent
+    // side effect of turning Auto on.
+    const on = body.enabled === true || body.on === true
+    writeAutoSettings(runtime.home, { execution: on ? 'execute' : 'off' }, { by: 'human:panel', reason: body.reason ?? null })
+    return { ok: true, auto: panelState({ runtime, config }).auto }
   }
   if (action === 'dispatch') {
     const on = body.enabled === true || body.on === true

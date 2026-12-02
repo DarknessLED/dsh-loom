@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
+import { homedir } from 'node:os'
 import { runVerifier } from '../exec/verifier.js'
 import { withGitOnPath } from '../exec/git-bin.js'
 import {
@@ -30,6 +31,7 @@ import { writeLease, updateLease } from './lease.js'
 import { classifyResult } from '../dispatch/session.js'
 import { buildWorkerBrief, parseAttemptReport } from '../dispatch/brief.js'
 import { privilegesFor, shellPrivileges } from '../dispatch/privilege.js'
+import { ARM_NAMES, cliRoute } from '../dispatch/arms.js'
 import { nodeExecutable, nodeOnPath, withNodeOnPath } from '../exec/node-bin.js'
 import { boardPath, appendNote, readNotes, pruneNotes } from '../collab/board.js'
 import { pruneLessons, selectLessons } from '../knowledge/select.js'
@@ -1920,6 +1922,19 @@ export async function runRound({ runtime, view, config, dispatcher, log, notify 
         // the install config decides. Resolved once, so the plan below cannot
         // read two sources and pick differently.
         const campaignArm = state?.policy && typeof state.policy === 'object' ? state.policy.armExecution : null
+        // Which harnesses this machine can actually start. "Allowed" is the
+        // page's preference and it is checked in `harnessFor`; this is the fact
+        // underneath it, and only the round path has the environment to ask.
+        // A page may switch on `agy` before its binary exists, and a plan that
+        // named it would record a route nothing could drive.
+        const routableHarnesses = ARM_NAMES.filter((arm) => {
+          if (arm === 'dsh') return true
+          try {
+            return cliRoute(arm, { env: process.env, home: homedir() }).routable === true
+          } catch {
+            return false
+          }
+        })
         const armWanted = executionWanted({
           campaignOverride: campaignArm,
           install: config.session?.dispatch?.armExecution,
@@ -1936,6 +1951,7 @@ export async function runRound({ runtime, view, config, dispatcher, log, notify 
             dispatch: {
               ...config.session?.dispatch,
               armExecution: armWanted ? 'execute' : 'off',
+              routable: routableHarnesses,
               // One group for every role, for the length of a campaign: this is
               // the A/B switch the routing question needs, and it is a policy
               // field so two campaigns can answer it side by side.

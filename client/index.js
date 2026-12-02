@@ -3785,8 +3785,19 @@ window.__ModuleLoader__.load({
           // The loop can be started from the panel or by the ticker; a switch
           // that only read once would claim "off" until the page reloaded.
           var timer = setInterval(read, 10000)
+          // A hidden tab has its timers throttled, and the switch used to come
+          // back 16 hours stale -- showing "on" for a loop that was turned off
+          // elsewhere, so the next click wrote "off" over an already-off loop.
+          // Coming back into view is exactly when the page has to re-ask.
+          var wake = function () {
+            if (typeof document === 'undefined' || document.visibilityState !== 'hidden') read()
+          }
+          if (typeof document !== 'undefined') document.addEventListener('visibilitychange', wake)
+          if (typeof window !== 'undefined') window.addEventListener('focus', wake)
           return function () {
             clearInterval(timer)
+            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', wake)
+            if (typeof window !== 'undefined') window.removeEventListener('focus', wake)
           }
         }, [read])
 
@@ -4189,7 +4200,22 @@ window.__ModuleLoader__.load({
             .then(function (data) { setBox({ loading: false, error: null, data: data, busy: null, over: {} }) })
             .catch(function (err) { setBox(function (prev) { return { loading: false, error: String(err && err.message ? err.message : err), data: prev.data, busy: null, over: prev.over || {} } }) })
         }, [])
-        useEffect(function () { read(); var timer = setInterval(read, 10000); return function () { clearInterval(timer) } }, [read])
+        useEffect(function () {
+          read()
+          var timer = setInterval(read, 10000)
+          // Same reason as the menu switches: a backgrounded tab is throttled,
+          // and the Auto page must not describe a plan from another hour.
+          var wake = function () {
+            if (typeof document === 'undefined' || document.visibilityState !== 'hidden') read()
+          }
+          if (typeof document !== 'undefined') document.addEventListener('visibilitychange', wake)
+          if (typeof window !== 'undefined') window.addEventListener('focus', wake)
+          return function () {
+            clearInterval(timer)
+            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', wake)
+            if (typeof window !== 'undefined') window.removeEventListener('focus', wake)
+          }
+        }, [read])
         var send = useCallback(function (tag, body, patch) {
           setBox(function (prev) { return { loading: false, error: prev.error, data: prev.data, busy: tag, over: Object.assign({}, prev.over || {}, patch || {}) } })
           fetch(ROUTE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ reason: 'auto view' }, body)) })
@@ -4249,6 +4275,10 @@ window.__ModuleLoader__.load({
               : h('span', { style: { flex: '0 0 auto', color: TERTIARY, fontSize: '10px', whiteSpace: 'nowrap' } }, when))
         }
         function current(key, fallback) { return Object.prototype.hasOwnProperty.call(over, key) ? over[key] : fallback }
+        // Execution is its own switch: naming a harness and letting it write
+        // are two permissions, and the page used to print the second one with
+        // no way to change it.
+        var execOn = current('execution', dispatch.armExecution === 'execute') === true
         function modelEnabled(slug) { return current('model:' + slug, chosenModels.indexOf(slug) >= 0) === true }
         var enabledModelCount = everyModel.filter(function (slug) { return modelEnabled(slug) }).length
         function armEnabled(arm) { return current('harness:' + arm, allowed.indexOf(arm) >= 0) === true }
@@ -4333,8 +4363,9 @@ window.__ModuleLoader__.load({
             + ' .dsh-loom-dot circle.dsh-loom-hit { transition: r 120ms ease; }'),
           h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '16px' } },
             h('span', { style: { fontSize: '16px', fontWeight: '600', whiteSpace: 'nowrap' } }, '编排'),
-            h('span', { style: { flex: '1 1 auto', minWidth: '200px', color: SECONDARY, fontSize: '12.5px' } }, 'Auto ' + (autoOn ? '开着' : '关着') + ' · 规划 ' + (planSource === 'ssf' ? 'spec-superflow' : '实测表') + ' · 模型 ' + enabledModelCount + '/' + everyModel.length),
+            h('span', { style: { flex: '1 1 auto', minWidth: '200px', color: SECONDARY, fontSize: '12.5px' } }, 'Auto ' + (autoOn ? '开着' : '关着') + ' · 执行 ' + (execOn ? '开' : '关') + ' · 规划 ' + (planSource === 'ssf' ? 'spec-superflow' : '实测表') + ' · 模型 ' + enabledModelCount + '/' + everyModel.length),
             h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px', color: SECONDARY, fontSize: '12.5px', whiteSpace: 'nowrap' } }, 'Auto', toggle(autoOn, function () { var patch = { dispatch: !autoOn }; send('dispatch', { action: 'dispatch', enabled: !autoOn }, patch) }, false, '启用或关闭 Auto')),
+            h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px', color: SECONDARY, fontSize: '12.5px', whiteSpace: 'nowrap' } }, '执行', toggle(execOn, function () { var patch = { execution: !execOn }; send('execution', { action: 'execution', enabled: !execOn }, patch) }, false, execOn ? '别的 harness 会真的接过这个阶段' : '只登记该给谁，干活仍是 DSH 自己的子 agent')),
             h('span', { style: { display: 'flex', alignItems: 'center', gap: '8px', color: SECONDARY, fontSize: '12.5px', whiteSpace: 'nowrap' } }, 'RSI', toggle(rsiOn, function () { var patch = { rsi: !rsiOn }; send('rsi', { action: rsiOn ? 'disable' : 'enable' }, patch) }, false, '启用或关闭 RSI'))),
           box.error ? h('div', { style: { color: 'var(--dsw-alias-state-error-primary, #d9534f)', fontSize: '12px', marginBottom: '10px' } }, box.error) : null,
           h('div', { style: Object.assign({}, CARD, { marginBottom: '16px' }) },

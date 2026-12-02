@@ -534,6 +534,9 @@ const standing = [
   // The CLI table is discovered, not declared: a harness we cannot start still has to
   // say so, and a version one patch behind is worth a line.
   'tests/self58/the-cli-table-knows-versions.test.mjs',
+  // The audit of the Auto flow: execution was a mode with no switch, and a
+  // harness could be named before its binary existed.
+  'tests/self58/an-execution-switch-that-reaches-the-round.test.mjs',
   // The 编排 tab opened blank: the view read auto.models while the state
   // route had not answered yet, threw, and the seat wrapper turned that into
   // an empty panel. A view that has not loaded says so.

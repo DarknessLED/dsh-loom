@@ -162,12 +162,29 @@ export function harnessFor(stage, config) {
   // nothing, and the table has an answer for that role.
   const wanted = named || armFor(canonical ?? stage).arm
   const allowed = allowedHarnesses(config)
-  if (allowed.includes(wanted)) return { harness: wanted, wanted, note: null }
-  return {
-    harness: 'dsh',
-    wanted,
-    note: `${wanted} is not one of the harnesses this install allows (${allowed.join(', ')}); the loop's own child runs this stage`,
+  if (!allowed.includes(wanted)) {
+    return {
+      harness: 'dsh',
+      wanted,
+      note: `${wanted} is not one of the harnesses this install allows (${allowed.join(', ')}); the loop's own child runs this stage`,
+    }
   }
+  // Allowed is a preference; installed is a fact. A page may switch on `agy`
+  // before the binary exists, and a plan that names it would then describe a
+  // route nothing can drive -- the attempt would record `harness: 'agy'` while
+  // a dsh child actually did the work. The round passes this list because only
+  // it has the environment to answer `cliRoute`.
+  const routable = Array.isArray(config?.session?.dispatch?.routable)
+    ? config.session.dispatch.routable
+    : null
+  if (routable && wanted !== 'dsh' && !routable.includes(wanted)) {
+    return {
+      harness: 'dsh',
+      wanted,
+      note: `${wanted} is allowed but not installed on this machine; the loop's own child runs this stage`,
+    }
+  }
+  return { harness: wanted, wanted, note: null }
 }
 
 /** The arm the bench measured for a stage, and why. Never null: every stage has one. */

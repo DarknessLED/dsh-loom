@@ -34,6 +34,16 @@ export const MODEL_PLANS = ['premium', 'balanced', 'free', null]
  */
 export const GROUP_NAMES = ['premium', 'balanced', 'free']
 
+/**
+ * Whether a planned stage may leave the loop and run on its own CLI.
+ *
+ * The install default is `off`, and until now the only way to change it was a
+ * campaign policy key -- which means the page could say "执行：关" for months
+ * with no control next to it. It is a page preference like the others, and it
+ * lives here for the same reason: `settings.json` holds booleans only.
+ */
+export const EXECUTION_MODES = ['off', 'execute']
+
 export function autoPath(home) {
   return join(home, AUTO_FILE)
 }
@@ -70,6 +80,11 @@ function cleanGroups(value) {
  * harness list is: it would forbid every model, which deletes the plan instead
  * of narrowing it.
  */
+function cleanExecution(value) {
+  if (value === 'execute' || value === 'off') return value
+  return null
+}
+
 function cleanModels(value) {
   if (!Array.isArray(value)) return null
   const named = value
@@ -89,6 +104,7 @@ export function readAutoSettings(home) {
     groups: null,
     models: null,
     modelPlan: null,
+    execution: null,
     at: null,
     by: 'config',
     reason: 'default',
@@ -109,6 +125,7 @@ export function readAutoSettings(home) {
       groups,
       models,
       modelPlan,
+      execution: cleanExecution(raw.execution),
       at: Number.isFinite(raw.at) ? raw.at : null,
       by: typeof raw.by === 'string' ? raw.by : 'human',
       reason: typeof raw.reason === 'string' ? raw.reason : null,
@@ -147,8 +164,8 @@ export function toggleHarness(current, arm, on) {
 export function writeAutoSettings(home, patch, { by = 'human', reason = null, now = Date.now() } = {}) {
   const incoming = patch && typeof patch === 'object' ? patch : {}
   for (const key of Object.keys(incoming)) {
-    if (!['harnesses', 'groups', 'models', 'modelPlan'].includes(key)) {
-      throw new Error(`unknown auto setting: ${key} (known: harnesses, groups, models, modelPlan)`)
+    if (!['harnesses', 'groups', 'models', 'modelPlan', 'execution'].includes(key)) {
+      throw new Error(`unknown auto setting: ${key} (known: harnesses, groups, models, modelPlan, execution)`)
     }
   }
   if ('harnesses' in incoming) {
@@ -164,6 +181,9 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
   if ('models' in incoming) {
     if (!Array.isArray(incoming.models)) throw new Error('auto setting "models" must be an array')
   }
+  if ('execution' in incoming && !EXECUTION_MODES.includes(incoming.execution)) {
+    throw new Error(`execution must be off or execute, got ${String(incoming.execution)}`)
+  }
   if ('modelPlan' in incoming && !MODEL_PLANS.includes(incoming.modelPlan)) {
     throw new Error(`modelPlan must be one of premium, balanced, free or null, got ${String(incoming.modelPlan)}`)
   }
@@ -173,6 +193,7 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
     groups: prior.groups ?? null,
     models: prior.models ?? null,
     modelPlan: prior.modelPlan ?? null,
+    execution: prior.execution ?? null,
     at: now,
     by,
     reason: reason ?? null,
@@ -181,6 +202,7 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
   if ('groups' in incoming) next.groups = cleanGroups(incoming.groups)
   if ('models' in incoming) next.models = cleanModels(incoming.models)
   if ('modelPlan' in incoming) next.modelPlan = incoming.modelPlan
+  if ('execution' in incoming) next.execution = cleanExecution(incoming.execution)
   ensureDir(home)
   writeJsonAtomic(autoPath(home), next)
   appendJsonl(autoLogPath(home), {
@@ -188,7 +210,13 @@ export function writeAutoSettings(home, patch, { by = 'human', reason = null, no
     by,
     reason: reason ?? null,
     patch: Object.fromEntries(Object.keys(incoming).map((key) => [key, incoming[key] ?? null])),
-    state: { harnesses: next.harnesses, groups: next.groups, models: next.models, modelPlan: next.modelPlan },
+    state: {
+      harnesses: next.harnesses,
+      groups: next.groups,
+      models: next.models,
+      modelPlan: next.modelPlan,
+      execution: next.execution,
+    },
   })
   return next
 }
@@ -211,6 +239,10 @@ export function applyAutoSettings(config, auto) {
   // of a table the install already knows: it is the page's own list, and a role
   // that asks for something outside it has to fall through (see `modelChoiceFor`).
   const allowed = Array.isArray(auto.models) && auto.models.length ? [...new Set(auto.models)] : null
+  // Execution is the one preference whose absence must not read as `off`: an
+  // install-level `execute` in the config stays in force until the page says
+  // otherwise, and a page that never touched the switch must not quietly undo it.
+  const execution = EXECUTION_MODES.includes(auto.execution) ? auto.execution : null
   // Compare by value, not by array identity: the file always hands back a fresh
   // array, so an identity check would report a change on every round.
   const current = Array.isArray(dispatch.harnesses) ? dispatch.harnesses : null
@@ -229,7 +261,8 @@ export function applyAutoSettings(config, auto) {
     (priorAllowed !== null &&
       priorAllowed.length === allowed.length &&
       priorAllowed.every((item, index) => item === allowed[index]))
-  if (sameHarnesses && sameGroups && sameModels && plan === (dispatch.models?.plan ?? null)) return config
+  const sameExecution = execution === null || execution === dispatch.armExecution
+  if (sameHarnesses && sameGroups && sameModels && sameExecution && plan === (dispatch.models?.plan ?? null)) return config
   return {
     ...config,
     session: {
@@ -237,6 +270,7 @@ export function applyAutoSettings(config, auto) {
       dispatch: {
         ...dispatch,
         harnesses,
+        ...(execution ? { armExecution: execution } : {}),
         models: { ...dispatch.models, plan, ...(groups ? { groups } : {}), ...(allowed ? { allowed } : {}) },
       },
     },
