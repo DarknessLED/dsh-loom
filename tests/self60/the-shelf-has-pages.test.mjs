@@ -101,6 +101,15 @@ test('a direction page links to its works and its entries', () => {
   assert.ok(html.body.includes('/dsh-loom/research/insights/ins-abc123'))
 })
 
+test('a work page is a page, not only JSON', () => {
+  // The paper itself was the one card a reader could not open: every other
+  // route answered HTML and this one answered JSON.
+  const html = routeResearch({ root: ROOT }, { method: 'GET', url: '/dsh-loom/research/r3-budget-stop/2602.00001', headers: BROWSER })
+  assert.equal(html.status, 200)
+  assert.match(html.headers['content-type'], /text\/html/)
+  assert.ok(html.body.includes('arXiv:2602.00001'))
+})
+
 test('every page escapes what it prints', () => {
   // A title from a paper is untrusted text on a host that shares an origin with
   // the panel; a `<script>` in a title must read as text.

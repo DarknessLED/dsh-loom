@@ -52,15 +52,17 @@ const order = WORK_SECTIONS.map((heading) => page.indexOf(`## ${heading}`))
 assert.deepEqual([...order].sort((a, b) => a - b), order, 'the sections are in the order a reader needs them')
 ok('a page has the five sections in reading order')
 
-assert.match(page, /No one has written the summary yet/)
 assert.match(page, /还没有人写这一段/)
-assert.doesNotMatch(page, /It connects to/, 'no connections are invented when no one wrote any')
+assert.match(page, /还没有人写这一段/)
+assert.doesNotMatch(page, /它和谁相连/, 'no connections are invented when no one wrote any')
 ok('a missing summary is named, not generated')
 
 assert.match(page, /```mermaid\nflowchart LR/)
 // The figure lives under the versioned html directory, not under the bare id:
 // the old shape was a 404 for every one of the 101 figures in the libraries.
-assert.match(page, /!\[The gate in one picture\.\]\(https:\/\/arxiv\.org\/html\/2601\.00001v1\/gate\.png\)/)
+// A block, not `![]()`: an arXiv caption contains parentheses, so the image
+// syntax ends at the first `)` and the caption printed as a broken link.
+assert.match(page, /^:::figure https:\/\/arxiv\.org\/html\/2601\.00001v1\/gate\.png \| The gate in one picture\.$/m)
 ok('the diagram and the drawn figure both survive into the page')
 
 // Every mechanism point is on the page with its locator, at full length: a page
@@ -72,9 +74,9 @@ assert.match(page, /§3\.1 Held-out reranking/)
 assert.match(page, /§3\.2 Paired evidence/)
 ok('each mechanism is quoted in full with the section it came from')
 
-assert.match(page, /\*\*The authors say:\*\* Two benchmarks only/)
-assert.doesNotMatch(page, /does not claim to know the failure modes/, 'the authors did state limits, so the page does not claim it knows none')
-assert.doesNotMatch(page, /What a reader should still not conclude/, 'no reader wrote caveats, so none are printed')
+assert.match(page, /\*\*作者自述的局限：\*\* Two benchmarks only/)
+assert.doesNotMatch(page, /本页不声称知道它的失败模式/, 'the authors did state limits, so the page does not claim it knows none')
+assert.doesNotMatch(page, /读者仍不应得出的结论/, 'no reader wrote caveats, so none are printed')
 ok('the authors’ limits are separated from what a reader adds')
 
 const reading = {
@@ -86,16 +88,19 @@ const reading = {
 const read = renderWorkMarkdown(record, { reading, similar: [{ id: '2602.00002', title: 'PACE', similarity: 0.81, basis: 'vector' }] })
 // Who wrote it is part of what it is: a page that credits "a person" for an
 // agent's reading is the same failure as a page that has no reading at all.
-assert.match(read, /Written by a reader who signed it after reading the paper/)
+assert.match(read, /由 a reader who signed it 读完正文后写成/)
 const unsigned = renderWorkMarkdown(record, { reading: { summary: 'A summary with no author on it.' } })
-assert.match(unsigned, /Written by an unnamed reader/, 'an unsigned reading is named as unsigned, not credited to nobody')
+assert.match(unsigned, /由 一位未署名的读者 读完正文后写成/, 'an unsigned reading is named as unsigned, not credited to nobody')
 assert.match(read, /treats a score as evidence/)
-assert.match(read, /\*\*It connects to\*\*/)
+// The hand-written summary sits above the first section: a reader should not have
+// to scroll past four English quotations to learn whether anyone understood it.
+assert.ok(read.indexOf('treats a score as evidence') < read.indexOf('## 出发点'), 'the summary leads')
+assert.match(read, /\*\*它和谁相连\*\*/)
 assert.match(read, /`2602\.00002` — same paired-e-process arithmetic/)
-assert.match(read, /Nearly the same vocabulary/)
+assert.match(read, /词汇相近的工作/)
 assert.match(read, /\(0\.81\)/)
-assert.match(read, /What a reader should still not conclude/)
-assert.doesNotMatch(read, /No one has written the summary yet/)
+assert.match(read, /读者仍不应得出的结论/)
+assert.doesNotMatch(read, /还没有人写这一段/)
 ok('a hand-written reading fills the summary, the connections and the caveats')
 
 // A work with no method and no limitations: both absences are stated, neither
@@ -106,9 +111,9 @@ const bare = buildWorkRecord({
   origin: 'https://arxiv.org/html/2601.99999',
 })
 const barePage = renderWorkMarkdown(bare)
-assert.match(barePage, /no method section was found, so there is no pipeline to draw/)
-assert.match(barePage, /No method section was found/)
-assert.match(barePage, /No limitations section and no reader notes/)
+assert.match(barePage, /没有抽到流程图/)
+assert.match(barePage, /没有找到方法章节/)
+assert.match(barePage, /本页不声称知道它的失败模式/)
 ok('a work with nothing to quote says so in all three places')
 
 const index = indexOfWorks([record, { id: '2602.00002', title: 'PACE', references: [{ arxivId: '2601.00001' }] }])

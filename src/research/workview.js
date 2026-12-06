@@ -15,10 +15,12 @@
 // is missing the document says so in those words instead of printing a
 // machine-generated paragraph that reads like a person wrote it.
 
+import { cleanTex } from './tex.js'
+
 /** The five sections every work page has, in the order a reader needs them. */
 export const WORK_SECTIONS = [
   '出发点',
-  'Pipeline',
+  '流程',
   '机制',
   '总结与展望',
   '不足之处',
@@ -30,8 +32,10 @@ function clean(text) {
 
 function figureMarkdown(figure) {
   if (!figure || !figure.url) return []
-  const caption = clean(figure.caption) || 'the pipeline figure'
-  return [`![${caption}](${figure.url})`, '', `*${caption}*`]
+  const caption = clean(figure.caption) || '方法图'
+  // A block instead of `![]()`: arXiv captions carry parentheses, and the image
+  // syntax ends at the first one, leaving a caption printed as a broken link.
+  return [`:::figure ${figure.url} | ${caption}`]
 }
 
 /**
@@ -46,7 +50,7 @@ function figureMarkdown(figure) {
 export function renderWorkMarkdown(record, { similar = [], reading = null, insights = [] } = {}) {
   const work = record && typeof record === 'object' ? record : {}
   const lines = []
-  const title = clean(work.title) || work.id || 'untitled work'
+  const title = clean(work.title) || work.id || '未命名'
   lines.push(`# ${title}`, '')
   const meta = [
     work.id ? `arXiv:${work.id}` : null,
@@ -59,17 +63,21 @@ export function renderWorkMarkdown(record, { similar = [], reading = null, insig
   // Who wrote the summary is part of the summary. A page that says "a person
   // read this" when an agent wrote it is the same failure as a page that
   // invents one, so the reading carries its author and the page repeats it.
-  const author = clean(hand?.by) || 'an unnamed reader'
+  const author = clean(hand?.by) || '一位未署名的读者'
   lines.push(
     hand?.summary
-      ? `> Written by ${author} after reading the paper; the mechanism quotes are the paper’s own words.`
-      : '> **No one has written the summary yet.** The fields below are extracted from the paper; the 总结与展望 section is empty on purpose rather than generated.',
+      ? `> 由 ${author} 读完正文后写成；机制段是论文原话。`
+      : '> **还没有人写这一段。** 下面的字段是从论文里抽出来的；「总结与展望」留空是故意的，不是生成的。',
     '',
   )
+  // The one paragraph a machine cannot write goes where the eye lands first: a
+  // reader who has to scroll past four English quotations to find out whether
+  // anyone understood the paper will not scroll.
+  if (hand?.summary) lines.push(clean(hand.summary), '')
 
   // 1. 出发点
   lines.push(`## ${WORK_SECTIONS[0]}`)
-  lines.push(work.motivation?.text ? `${work.motivation.text}` : '*The paper does not say in one paragraph what is wrong; see the abstract.*')
+  lines.push(work.motivation?.text ? cleanTex(work.motivation.text) : '*论文没有用一段话说明问题是什么，请看摘要。*')
   if (work.motivation?.locator) lines.push('', `<sub>${work.motivation.locator}</sub>`)
   lines.push('')
 
@@ -81,17 +89,25 @@ export function renderWorkMarkdown(record, { similar = [], reading = null, insig
   const fig = figureMarkdown(work.pipeline?.figure)
   if (fig.length) lines.push(...fig, '')
   if (work.pipeline?.figure?.src) lines.push(`<sub>figure: \`${work.pipeline.figure.src}\`</sub>`, '')
-  if (!work.pipeline?.mermaid && !fig.length) lines.push(`*${clean(work.pipeline?.note) || 'no pipeline was extracted.'}*`, '')
+  if (!work.pipeline?.mermaid && !fig.length) {
+    // The note is machine-written prose in the record; the page says the same
+    // thing in the page's own language instead of pasting it.
+    lines.push('*没有抽到流程图，因为这篇论文没有可识别的方法章节。*', '')
+  }
 
   // 3. 机制
   lines.push(`## ${WORK_SECTIONS[2]}`)
   const mechanisms = Array.isArray(work.mechanisms) ? work.mechanisms : []
   if (!mechanisms.length) {
-    lines.push('*No method section was found, so there is no mechanism to quote.*', '')
+    lines.push('*没有找到方法章节，所以没有可引用的机制。*', '')
+  } else {
+    // Saying why the page is in English is different from leaving it in English:
+    // the quotation must stay verbatim, and the reader must be told that.
+    lines.push('*以下为论文正文的逐字引用，保留英文原文；其余说明为中文。*', '')
   }
   mechanisms.forEach((point, index) => {
     lines.push(`### ${index + 1}. ${clean(point.title) || clean(point.locator)}`, '')
-    lines.push(point.text)
+    lines.push(cleanTex(point.text))
     const where = (point.sections ?? []).map((section) => clean(section.locator)).filter(Boolean)
     if (where.length) lines.push('', `<sub>${where.join(' · ')}</sub>`)
     lines.push('')
@@ -100,10 +116,9 @@ export function renderWorkMarkdown(record, { similar = [], reading = null, insig
   // 4. 总结与展望 — hand-written or explicitly absent.
   lines.push(`## ${WORK_SECTIONS[3]}`)
   if (hand?.summary) {
-    lines.push(hand.summary, '')
     const connects = Array.isArray(hand.connects) ? hand.connects : []
     if (connects.length) {
-      lines.push('**It connects to**', '')
+      lines.push('**它和谁相连**', '')
       for (const link of connects) lines.push(`- \`${link.id}\` — ${clean(link.why)}`)
       lines.push('')
     }
@@ -117,7 +132,7 @@ export function renderWorkMarkdown(record, { similar = [], reading = null, insig
   // is the thing being followed.
   const grouped = Array.isArray(insights) ? insights.filter((e) => e && typeof e.id === 'string') : []
   if (grouped.length) {
-    lines.push('**What it is part of**', '')
+    lines.push('**属于哪个条目**', '')
     for (const entry of grouped) {
       const papers = Number.isFinite(entry.paperCount) ? ` · ${entry.paperCount} papers` : ''
       lines.push(`- [${clean(entry.statement) || entry.id}](/dsh-loom/research/insights/${entry.id}) — ${entry.kind}${papers}`)
@@ -126,7 +141,7 @@ export function renderWorkMarkdown(record, { similar = [], reading = null, insig
   }
   const near = Array.isArray(similar) ? similar : []
   if (near.length) {
-    lines.push('**Nearly the same vocabulary**', '')
+    lines.push('**词汇相近的工作**', '')
     for (const item of near) {
       const score = Number.isFinite(item.similarity) ? ` (${item.similarity.toFixed(2)})` : ''
       lines.push(`- [${clean(item.title) || item.id}](https://arxiv.org/abs/${item.id})${score} — by ${item.basis}`)
@@ -137,13 +152,13 @@ export function renderWorkMarkdown(record, { similar = [], reading = null, insig
   // 5. 不足之处
   lines.push(`## ${WORK_SECTIONS[4]}`)
   const caveats = Array.isArray(hand?.caveats) ? hand.caveats.filter(Boolean) : []
-  if (work.limitations?.text) lines.push(`**The authors say:** ${work.limitations.text}`, '')
+  if (work.limitations?.text) lines.push(`**作者自述的局限：** ${cleanTex(work.limitations.text)}`, '')
   if (caveats.length) {
-    lines.push('**What a reader should still not conclude**', '')
+    lines.push('**读者仍不应得出的结论**', '')
     for (const caveat of caveats) lines.push(`- ${clean(caveat)}`)
     lines.push('')
   }
-  if (!work.limitations?.text && !caveats.length) lines.push('*No limitations section and no reader notes: this page does not claim to know the failure modes.*', '')
+  if (!work.limitations?.text && !caveats.length) lines.push('*论文没有「局限」章节，读者也没留笔记：本页不声称知道它的失败模式。*', '')
   if (work.limitations?.locator) lines.push(`<sub>${work.limitations.locator}</sub>`, '')
 
   return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`

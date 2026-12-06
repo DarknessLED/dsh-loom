@@ -594,6 +594,10 @@ const standing = [
   'tests/self60/the-shelf-can-be-searched.test.mjs',
   // A shelf only a script can open is a database with a web server in front.
   'tests/self60/the-shelf-has-pages.test.mjs',
+  // A page that prints its markdown is a dump, not a page: headings render, the
+  // LaTeX copy of a formula is folded away, and a gloss sits above a statement that
+  // stays in its own language.
+  'tests/self60/a-page-renders-its-markdown.test.mjs',
   'tests/self/lessons-preview.test.mjs',
   'tests/self/quiet-hours.test.mjs',
   'tests/self/report-lessons.test.mjs',

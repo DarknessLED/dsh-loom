@@ -33,7 +33,14 @@ import { fileURLToPath } from 'node:url'
 import { renderWorkMarkdown } from '../research/workview.js'
 import { localLibrary, searchLocal } from '../research/local-index.js'
 import { renderEntryMarkdown } from '../research/insights.js'
-import { renderDirectionPage, renderEntryPage, renderIndexPage, renderSearchPage } from './shelf-page.js'
+import {
+  renderDirectionPage,
+  renderEntryPage,
+  renderIndexPage,
+  renderInsightsPage,
+  renderSearchPage,
+  renderWorkPage,
+} from './shelf-page.js'
 
 /** The one path this route owns; everything below it is the same shelf. */
 export const RESEARCH_PATH = '/dsh-loom/research'
@@ -289,6 +296,19 @@ export function loadWork(options = {}) {
 }
 
 /** The clustered entries, filtered to the ones a direction or a work appears in. */
+/**
+ * The Chinese gloss for an entry, when someone wrote one.
+ *
+ * A statement is copied from a paper and must stay in its own language; the gloss
+ * is the reader's language and lives beside it, never in place of it. Missing
+ * glosses stay missing — machine-translating at render time would produce a
+ * different sentence every refresh, which is worse than English.
+ */
+export function loadGlosses(root) {
+  const parsed = readJson(join(root, 'research', 'out', 'insights', 'gloss.json'))
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+}
+
 export function loadInsights(root, { slug = null, workId = null } = {}) {
   const parsed = readJson(join(root, 'research', 'out', 'insights.json'))
   const all = Array.isArray(parsed?.entries) ? parsed.entries : []
@@ -297,10 +317,13 @@ export function loadInsights(root, { slug = null, workId = null } = {}) {
     if (workId && !(entry?.members ?? []).some((m) => m?.id && m.arxivId === workId)) return false
     return true
   })
+  const glosses = loadGlosses(root)
   return rows.map((entry) => ({
     id: entry.id,
     kind: entry.kind,
     statement: entry.statement,
+    gloss: typeof glosses[entry.id] === 'string' ? glosses[entry.id] : null,
+    direction: entry.direction ?? null,
     paperCount: entry.paperCount,
     members: (entry.members ?? []).length,
     tensions: (entry.tensions ?? []).length,
@@ -312,7 +335,17 @@ export function loadEntry(root, id) {
   const parsed = readJson(join(root, 'research', 'out', 'insights.json'))
   const entry = (Array.isArray(parsed?.entries) ? parsed.entries : []).find((e) => e?.id === id)
   if (!entry) return null
-  return { id, direction: entry.direction ?? null, markdown: renderEntryMarkdown(entry) }
+  // The page reads the entry itself, not only its markdown: a card needs the
+  // statement, the papers and the quotations, and re-parsing its own markdown to
+  // get them is how a page drifts from the JSON it claims to show.
+  const gloss = loadGlosses(root)[id]
+  return {
+    ...entry,
+    id,
+    direction: entry.direction ?? null,
+    gloss: typeof gloss === 'string' ? gloss : null,
+    markdown: renderEntryMarkdown(entry),
+  }
 }
 
 /**
@@ -431,6 +464,12 @@ export function routeResearch(options, req) {
     return wantsHtml(req) ? html(200, renderIndexPage(index, loadInsights(rootOf(options)))) : reply(200, index)
   }
   if (parts.length === 1) {
+    // `insights` is the shelf's own index; a direction whose slug happened to
+    // be spelled that way would lose, which is the cheaper mistake.
+    if (parts[0] === 'insights') {
+      const entries = loadInsights(rootOf(options))
+      return wantsHtml(req) ? html(200, renderInsightsPage(entries)) : reply(200, { entries })
+    }
     const direction = loadDirection({ ...options, slug: parts[0] })
     if (!direction) return reply(404, { error: 'not found' })
     return wantsHtml(req) ? html(200, renderDirectionPage(direction)) : reply(200, direction)
@@ -443,7 +482,8 @@ export function routeResearch(options, req) {
       return wantsHtml(req) ? html(200, renderEntryPage(entry)) : reply(200, entry)
     }
     const work = loadWork({ ...options, slug: parts[0], id: parts[1] })
-    return work ? reply(200, work) : reply(404, { error: 'not found' })
+    if (!work) return reply(404, { error: 'not found' })
+    return wantsHtml(req) ? html(200, renderWorkPage({ ...work, slug: parts[0] })) : reply(200, work)
   }
   return reply(404, { error: 'not found' })
 }

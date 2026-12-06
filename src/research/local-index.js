@@ -126,8 +126,16 @@ function snippetAround(work, terms) {
     if (i >= 0 && (at < 0 || i < at)) at = i
   }
   if (at < 0) return source.slice(0, 200)
-  const start = Math.max(0, at - 80)
-  return source.slice(start, start + 200).trim()
+  // Start at a word boundary: a snippet that opens with "veraged." reads as a
+  // typo, and the reader's first impression of a hit is that word.
+  let start = Math.max(0, at - 80)
+  if (start > 0) {
+    const space = source.indexOf(' ', start)
+    if (space > 0 && space < at) start = space + 1
+  }
+  const end = Math.min(source.length, start + 220)
+  const tail = end < source.length ? source.lastIndexOf(' ', end) : end
+  return source.slice(start, tail > start ? tail : end).trim()
 }
 
 /**

@@ -164,7 +164,7 @@ test('one work renders the same five sections the Markdown page has', () => {
           '## 出发点',
           'Because it was wrong.',
           '',
-          '## Pipeline',
+          '## 流程',
           '```mermaid',
           'flowchart LR',
           '  N0["§2 Method"]',
@@ -184,7 +184,7 @@ test('one work renders the same five sections the Markdown page has', () => {
     },
   })
   const text = flatten(tree).join(' ')
-  for (const heading of ['出发点', 'Pipeline', '机制', '总结与展望', '不足之处']) {
+  for (const heading of ['出发点', '流程', '机制', '总结与展望', '不足之处']) {
     assert.ok(text.includes(heading), `the panel shows the ${heading} section`)
   }
   assert.ok(text.includes('flowchart LR'), 'the diagram text is shown even though nothing renders it')

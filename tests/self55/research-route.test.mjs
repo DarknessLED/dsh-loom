@@ -123,7 +123,7 @@ test('GET one work returns the page a person reads, five sections and all', () =
   const body = JSON.parse(out.body)
   assert.equal(body.record.id, '2601.00000')
   assert.equal(typeof body.markdown, 'string')
-  for (const heading of ['出发点', 'Pipeline', '机制', '总结与展望', '不足之处']) {
+  for (const heading of ['出发点', '流程', '机制', '总结与展望', '不足之处']) {
     assert.ok(body.markdown.includes(`## ${heading}`), `the page keeps the ${heading} section`)
   }
   assert.ok(body.markdown.includes('```mermaid'), 'the diagram reaches the page as a block the panel can render')
