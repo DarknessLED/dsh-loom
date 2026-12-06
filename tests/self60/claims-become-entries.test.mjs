@@ -131,7 +131,7 @@ test('the kind is read off the claim and printed, not used to hide it', () => {
   assert.equal(kindOf('Screening halves the cost of an evaluation.'), 'method')
 })
 
-test('claims from a paper in no direction are still counted', () => {
+test('a claim from a paper in no direction is counted, not clustered', () => {
   const home = mkdtempSync(join(tmpdir(), 'loom-insights-other-'))
   const dir = join(home, 'research', 'ledger')
   mkdirSync(dir, { recursive: true })
@@ -147,10 +147,15 @@ test('claims from a paper in no direction are still counted', () => {
     [ev('ev-a', 'https://arxiv.org/html/2602.00001v1'), ev('ev-b', 'https://arxiv.org/html/2602.00002v1')]
       .map((r) => JSON.stringify(r)).join('\n') + '\n',
   )
+  // The first version of this test asserted the opposite: unassigned claims
+  // were pooled into an "other" direction and formed entries. That produced
+  // entries titled "large language models are powerful" — the corpus describing
+  // itself instead of a paper's finding — so they are counted out loud and kept
+  // out of the entry layer. Losing them silently would be worse; hence `unassigned`.
   const built = buildInsights({ home, directions: {} })
   assert.equal(built.claims, 2)
-  assert.equal(built.entries.length, 1)
-  assert.equal(built.entries[0].direction, null)
+  assert.equal(built.entries.length, 0)
+  assert.equal(built.unassigned, 2)
 })
 
 test('one corrupt ledger line does not hide the rest', () => {

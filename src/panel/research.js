@@ -330,6 +330,30 @@ export function loadInsights(root, { slug = null, workId = null } = {}) {
   }))
 }
 
+/**
+ * How each entry was derived, and what the corpus leaves out.
+ *
+ * Computed offline by `scripts/research-derive.mjs` so the request path stays a
+ * file read; the numbers in it are the ones the clustering actually used.
+ */
+export function loadDerivation(root) {
+  const parsed = readJson(join(root, 'research', 'out', 'insights', 'derivation.json'))
+  if (!parsed || typeof parsed !== 'object') return { entries: {}, corpus: null }
+  return { entries: parsed.entries ?? {}, corpus: parsed.corpus ?? null }
+}
+
+/**
+ * Chinese translations written beside the quotations, never over them.
+ *
+ * `by` is kept so the page can say who wrote the translation: a sentence in a
+ * person's words and a sentence in a model's words must not look the same.
+ */
+export function loadQuotes(root) {
+  const parsed = readJson(join(root, 'research', 'out', 'insights', 'quotes.zh.json'))
+  const quotes = parsed && typeof parsed.quotes === 'object' && parsed.quotes ? parsed.quotes : {}
+  return { by: typeof parsed?.by === 'string' ? parsed.by : null, at: parsed?.at ?? null, quotes }
+}
+
 /** One entry page, as Markdown, so a reader lands on something they can cite. */
 export function loadEntry(root, id) {
   const parsed = readJson(join(root, 'research', 'out', 'insights.json'))
@@ -339,11 +363,21 @@ export function loadEntry(root, id) {
   // statement, the papers and the quotations, and re-parsing its own markdown to
   // get them is how a page drifts from the JSON it claims to show.
   const gloss = loadGlosses(root)[id]
+  const derivation = loadDerivation(root)
+  const quotes = loadQuotes(root)
+  const members = (entry.members ?? []).map((member) => ({
+    ...member,
+    zh: quotes.quotes[member.id] ?? null,
+  }))
   return {
     ...entry,
+    members,
     id,
     direction: entry.direction ?? null,
     gloss: typeof gloss === 'string' ? gloss : null,
+    derivation: derivation.entries?.[id] ?? null,
+    corpus: derivation.corpus ?? null,
+    quoteCredit: quotes.by,
     markdown: renderEntryMarkdown(entry),
   }
 }

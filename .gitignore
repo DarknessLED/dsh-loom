@@ -55,3 +55,5 @@ research/out/packs/
 # One page per entry is a view of insights.json; the gloss is the input.
 research/out/insights/*.md
 research/out/insights/*.insights.json
+# The derivation is recomputed from the ledger by scripts/research-derive.mjs.
+research/out/insights/derivation.json

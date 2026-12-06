@@ -277,6 +277,18 @@ function leadSentence(member, members) {
 const NEGATION_RE = /\b(no|not|never|none|without|cannot|can't|does not|do not|fails? to|rather than)\b/i
 
 /**
+ * Sentences that introduce a paper instead of reporting one.
+ *
+ * Every paper opens with "LLMs have shown remarkable abilities", so a cluster
+ * built on lexical overlap will happily group six introductions and print the
+ * most typical greeting as a finding. The ledger keeps them - they are still
+ * true quotations - but an entry is a statement about the field, and a greeting
+ * is not one. Skipped sentences are counted and printed, never silently dropped.
+ */
+export const BOILERPLATE_RE =
+  /\b(in recent years|recent (advances|years|work|studies|progress)|have (shown|demonstrated|made|achieved)|has (shown|demonstrated|made|achieved)|large language models? \(llms?\) (are|have)|llms? (are|have) (shown|demonstrated|emerged|made)|the (rapid|remarkable) (progress|development|advances)|with the (rapid|recent) (development|advances?)|state-of-the-art (performance|results) (on|in)\b)/i
+
+/**
  * Two members that use the same words and disagree about the sign.
  *
  * This is the one thing worth flagging automatically: both quotations are in
@@ -423,20 +435,43 @@ export function renderEntryMarkdown(entry) {
  * Claims whose paper is in no direction are still clustered, under `other`:
  * a corpus that silently drops 10% of its rows reads as more complete than it is.
  */
-export function buildInsights({ home, directions = {}, threshold = 0.2, minMembers = 2, maxEntries = 40 } = {}) {
+export function buildInsights({ home, directions = {}, threshold = 0.2, minMembers = 2, maxEntries = 60, minPapers = 1 } = {}) {
   const claims = claimRecords({ home, directionOf: (arxivId) => directions[arxivId] ?? null })
   const byDirection = new Map()
+  let skipped = 0
+  let unassigned = 0
   for (const claim of claims) {
-    const key = claim.paper ?? 'other'
-    if (!byDirection.has(key)) byDirection.set(key, [])
-    byDirection.get(key).push(claim)
+    // A claim whose paper is in no direction is still in the ledger, but an
+    // entry is a statement about one field. Pooling the unassigned half of the
+    // shelf produced entries titled "large language models are powerful", which
+    // is the corpus describing itself rather than any paper's finding.
+    if (!claim.paper) {
+      unassigned += 1
+      continue
+    }
+    if (BOILERPLATE_RE.test(claim.sentence ?? claim.text ?? '')) {
+      skipped += 1
+      continue
+    }
+    if (!byDirection.has(claim.paper)) byDirection.set(claim.paper, [])
+    byDirection.get(claim.paper).push(claim)
   }
   const out = []
   for (const [direction, group] of [...byDirection.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    for (const entry of clusterClaims(group, { threshold, minMembers, direction: direction === 'other' ? null : direction })) {
+    for (const entry of clusterClaims(group, { threshold, minMembers, direction })) {
+      // Two claims from the same paper are that paper saying one thing twice.
+      // An entry is a statement several papers support, so a group that cannot
+      // be unpacked into two papers is not one.
+      if ((entry.supportingPapers ?? []).length < minPapers) continue
       out.push(entry)
     }
   }
   out.sort((a, b) => b.paperCount - a.paperCount || a.id.localeCompare(b.id))
-  return { claims: claims.length, entries: out.slice(0, maxEntries), directions: byDirection.size }
+  return {
+    claims: claims.length,
+    entries: out.slice(0, maxEntries),
+    directions: byDirection.size,
+    skipped,
+    unassigned,
+  }
 }

@@ -591,6 +591,10 @@ const standing = [
   'tests/self60/claims-become-entries.test.mjs',
   // An insight that does not quote a verified claim is not an insight.
   'tests/self60/an-insight-must-cite-a-claim.test.mjs',
+  // The entry page has to show how it was derived and what argues against it,
+  // and the paragraphs that say so are computed, not written.
+  'tests/self60/analysis-steps-say-what-was-counted.test.mjs',
+  'tests/self60/an-entry-shows-how-it-was-derived.test.mjs',
   'tests/self60/the-shelf-can-be-searched.test.mjs',
   // A shelf only a script can open is a database with a web server in front.
   'tests/self60/the-shelf-has-pages.test.mjs',

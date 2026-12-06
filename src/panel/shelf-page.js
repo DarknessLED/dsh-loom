@@ -68,6 +68,12 @@ const STYLE = `
       color: var(--dsw-alias-label-secondary, GrayText); font-size: 13.5px; }
   .lede { font-size: 15.5px; line-height: 1.75; }
   pre.quote { white-space: pre-wrap; }
+  .zh { margin: -4px 0 10px 17px; color: var(--dsw-alias-label-secondary, GrayText); font-size: 13px;
+      background: var(--dsw-alias-bg-tertiary, rgba(0,0,0,.04)); border-radius: 6px; padding: 7px 10px; }
+  ol.steps { margin: 6px 0 12px; padding-left: 22px; }
+  ol.steps li { margin: 0 0 14px; line-height: 1.7; }
+  ol.steps li strong { display: block; font-size: 13.5px; color: var(--dsw-alias-label-primary, CanvasText); margin-bottom: 3px; }
+  ul.notes { margin: 6px 0 12px; padding-left: 20px; color: var(--dsw-alias-label-secondary, GrayText); font-size: 13px; line-height: 1.7; }
   .math { font-family: ui-monospace, monospace; background: var(--dsw-alias-bg-tertiary, rgba(0,0,0,.05));
       padding: 1px 5px; border-radius: 5px; font-size: .92em; }
   article h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; font-weight: 680; letter-spacing: -.01em; }
@@ -290,6 +296,7 @@ export function renderEntryPage(entry) {
         m.locator ? ` · ${esc(m.locator)}` : ''
       }</div>
       ${quote ? `<div class="quote">${esc(quote)}</div>` : `<div>${esc(sentence)}</div>`}
+      ${m.zh ? `<div class="zh">译文：${esc(m.zh)}</div>` : ''}
       ${!same && quote && sentence ? `<div class="meta">账本里的断言：${esc(sentence)}</div>` : ''}
     </div>`
     })
@@ -308,13 +315,57 @@ export function renderEntryPage(entry) {
       ${entry?.mechanism ? `<h2>它凭哪句话成立</h2><blockquote>${esc(cleanMath(entry.mechanism))}</blockquote>` : ''}
       <h2>支持它的引文</h2>
       ${members || '<p class="empty">没有成员。</p>'}
+      ${entry?.quoteCredit ? `<p class="meta">译文由 ${esc(entry.quoteCredit)} 生成，只作阅读辅助；核对以英文原文为准。</p>` : ''}
       ${tensions ? `<h2>两篇论文在这里不一致</h2>${tensions}` : ''}
-      <h2>这一页是怎么来的</h2>
-      <p>句子是账本里某条 claim 的原话，逐字复制，不是模型写的概括；聚类按共享的罕见词做，
-      所以同一份账本永远给出同一页。分类（方法/取舍/反常）是从措辞读出来的启发式，会错。
-      每一条都能点回它的论文与引文。</p>
+      ${derivationSteps(entry)}
+      ${derivationCounter(entry)}
+      ${corpusBlock(entry)}
     </article>`
   return page(cleanMath(entry?.statement ?? '条目').slice(0, 60), `条目 · ${entry?.id ?? ''}`, body)
+}
+
+/** The derivation, as a numbered account instead of a paragraph of reassurance. */
+function derivationSteps(entry) {
+  const steps = entry?.derivation?.steps
+  if (!Array.isArray(steps) || steps.length === 0) {
+    return `<h2>这一页是怎么来的</h2><p class="empty">这一页还没有推导记录：重跑 scripts/research-derive.mjs 即可生成。</p>`
+  }
+  const rows = steps
+    .map(
+      (step, at) => `<li><strong>${esc(step.title)}</strong><div>${esc(step.detail)}</div></li>`,
+    )
+    .join('')
+  return `<h2>这一步是怎么得出的</h2><ol class="steps">${rows}</ol>
+    <p class="meta">以上每一步的数字都是从账本算出来的，不经过模型：换一份账本重跑，同样的数字会给出同样的条目。</p>`
+}
+
+/** Counter-evidence, including the record that there was none. */
+function derivationCounter(entry) {
+  const counter = entry?.derivation?.counter
+  if (!counter) return ''
+  const found = (counter.found ?? [])
+    .map(
+      (row) => `<div class="row">
+      <div class="meta">${row.arxivId ? `<a href="/dsh-loom/research/${esc(entry.direction ?? '')}/${esc(row.arxivId)}">arXiv:${esc(row.arxivId)}</a> · ` : ''}${esc(row.why)}</div>
+      <div>${esc(cleanMath(row.sentence ?? ''))}</div>
+    </div>`,
+    )
+    .join('')
+  const head = `<h2>反例：与这一组相反的句子</h2>
+    <p class="meta">在 ${counter.searched} 条 claim 里，${counter.onSubject} 条谈的是同一个主题；其中
+    ${counter.agreeing} 条同向、${counter.total} 条反向。规则：${esc(counter.rule)}。</p>`
+  if (!counter.total) {
+    return `${head}<p class="empty">没有找到相反的句子。这是「没找到」，不是「不存在」——语料只覆盖英文、arXiv、有 HTML 全文的论文。</p>`
+  }
+  return `${head}${found}`
+}
+
+/** What the shelf could not see, printed on the page rather than in a README. */
+function corpusBlock(entry) {
+  const notes = entry?.corpus?.notes
+  if (!Array.isArray(notes) || notes.length === 0) return ''
+  const items = notes.map((note) => `<li>${esc(note)}</li>`).join('')
+  return `<h2>这份语料没覆盖什么</h2><ul class="notes">${items}</ul>`
 }
 
 /** One work: the paper itself, in the same markdown the JSON serves. */

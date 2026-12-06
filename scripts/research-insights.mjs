@@ -43,6 +43,23 @@ export function directionMap(root) {
       if (work && typeof work.id === 'string') out[work.id] = slug
     }
   }
+  // The library keeps a dozen works per direction; the survey saw three hundred
+  // candidates. A claim from a paper the survey read but the library clipped is
+  // still a claim about that field, and without this it fell into "no direction"
+  // and was dropped from every entry.
+  for (const name of readdirSync(dir)) {
+    if (!/^[a-z0-9-]+\.survey\.json$/.test(name)) continue
+    const slug = name.slice(0, -'.survey.json'.length)
+    let parsed
+    try {
+      parsed = JSON.parse(readFileSync(join(dir, name), 'utf8'))
+    } catch {
+      continue
+    }
+    for (const paper of parsed?.b?.papers ?? []) {
+      if (paper && typeof paper.id === 'string' && !out[paper.id]) out[paper.id] = slug
+    }
+  }
   return out
 }
 
@@ -78,11 +95,11 @@ function main() {
   const outDir = argOf(argv, '--out', join(ROOT, 'research', 'out'))
   const doc = argOf(argv, '--doc', '')
   const threshold = Number(argOf(argv, '--threshold', '0.2'))
-  const minMembers = Number(argOf(argv, '--min-members', '2'))
-  const maxEntries = Number(argOf(argv, '--max-entries', '120'))
+  const minMembers = Number(argOf(argv, '--min-members', '3'))
+  const maxEntries = Number(argOf(argv, '--max-entries', '60'))
 
   const directions = directionMap(ROOT)
-  const built = buildInsights({ home, directions, threshold, minMembers, maxEntries })
+  const built = buildInsights({ home, directions, threshold, minMembers, maxEntries, minPapers: 2 })
   mkdirSync(outDir, { recursive: true })
   mkdirSync(join(outDir, 'insights'), { recursive: true })
 
@@ -90,6 +107,8 @@ function main() {
     builtAt: Date.now(),
     claims: built.claims,
     directions: built.directions,
+    skipped: built.skipped ?? 0,
+    unassigned: built.unassigned ?? 0,
     threshold,
     minMembers,
     entries: built.entries,
