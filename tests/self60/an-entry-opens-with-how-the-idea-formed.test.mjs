@@ -24,20 +24,35 @@ function fixture() {
       by: 'auto/deepseek-v4.1-flash',
       entries: {
         'ins-abc': {
-          summary: '判决噪声决定了评测能分辨的最小差别。',
-          scene: '一个团队改了提示词，分数涨了三个点，重跑又掉回去。',
-          question: '判决噪声在多大程度上决定了评测能分辨的差别？',
-          terms: [['判决噪声', '同一份输出被判定为通过或不通过的概率波动。']],
-          insights: [{ plain: '心理测量学里方差先于均值被估计。', use: '先测判决器方差。', cite: 'c-a' }],
-          discovery: '2022 年已有工作测量判决器噪声 [c-a]。',
-          revision: '把「准不准」改成「在什么条件下不可信」。',
-          claim: '若噪声大于候选差异，两次评测会给出相反胜负。',
-          recipe: [['测判决方差', '同一份输出重复判定二十次。'], ['定分辨下限', '用方差算可分辨的最小差。']],
-          success: '噪声估计能预测胜负翻转。',
-          failure: '翻转与噪声无关。',
-          tests: [['重跑一致性', '同一提示词跑十次', '胜负是否稳定']],
-          outputs: ['噪声估计', '分辨下限'],
-          cites: ['c-a'],
+          summary: '判决噪声决定了评测能分辨的最小差别，而多数评测只报一次分数。',
+          initial: '先假定分数差异来自模型能力：改一版提示词，跑一次评测，分数涨了就认为更好。',
+          scene: '一个团队改了提示词，分数涨了三个点，两周后重跑又掉回去，没人动过模型。',
+          question: '当判决器本身有噪声时，一次评测的分数差在多大程度上反映模型差别？',
+          connection: '把评测当成一把尺子：先估计尺子的抖动幅度，再谈长度差。',
+          terms: [
+            ['判决噪声', '同一份输出被重复判定时通过与否变化的幅度。'],
+            ['分辨下限', '在给定噪声下两个分数差要多大才能被稳定区分。'],
+          ],
+          insights: [
+            { title: '先测尺子的抖动', plain: '心理测量学里方差先于均值被估计，工具抖动大于组间差异时均值差没有意义。', use: '先测判决方差，再决定要不要相信三个点。', cite: 'c-a' },
+            { title: '失效来自耦合', plain: '判决错误与样本难度、长度耦合，因此噪声在不同子集上并不相同。', use: '置信区间要按子集算。', cite: 'c-a' },
+          ],
+          discovery: '2022 年的工作测量过判决器在分布外的失效 [c-a]，使「一次评测的分数差就是模型差别」不再成立。',
+          revision: '把问题从「判决器准不准」改成「在什么条件下判决不可信」。',
+          claim: '若判决噪声大于候选间差异，同一提示词重复评测会给出相反的胜负。',
+          critique: '最脆的假设是判决抖动独立同分布；若缓存了上次判定，噪声会被低估。',
+          recipe: [
+            ['测判决方差', '固定样本，同一份输出重复判定二十次，按样本长度分层记录。'],
+            ['定分辨下限', '用分层方差算出一个分数差要多大才能被稳定区分。'],
+            ['回测历史', '把分辨下限套到过去若干次评测上，看哪些胜负落在噪声里。'],
+          ],
+          success: '分层噪声估计能预测历史上哪些胜负会翻转，且方向与预测一致。',
+          failure: '若翻转与噪声估计无关，说明噪声不是胜负的主要来源，这套解释就该被放弃。',
+          tests: [
+            ['重跑一致性', '同一提示词在同一评测集上跑十次，记录每次胜负与分数差。', '胜负翻转是否真的发生'],
+            ['分层噪声', '按样本长度与难度分三层，各层重复判定二十次，比较层间方差。', '噪声是否与样本特征耦合'],
+          ],
+          outputs: ['分层判决方差估计', '最小可分辨差', '历史胜负翻转预测', '重跑一致性报告'],
           novelty: {
             nearest: [{ id: 'ins-def', statement: 'Judging is noisy.', overlap: 0.42, shared: ['judge', 'noisy'], onlyHere: ['bottleneck'] }],
             closestClaims: [{ id: 'c-f', arxivId: '2501.00001', sentence: 'The judge is noisy under shift.', shared: ['judge', 'noisy'] }],
@@ -56,60 +71,65 @@ function fixture() {
   return { root, entry }
 }
 
-test('the five movements appear in order, because they are the argument', () => {
+test('the page has the five stage tabs, in the order the argument runs', () => {
   const { root } = fixture()
   const html = renderEntryPage(loadEntry(root, 'ins-abc'))
-  const labels = ['1 · 问题', '2 · 洞察', '3 · 新颖性检查', '4 · 创意卡片', '5 · 研究蓝图']
+  const labels = ['>问题<', '>洞察<', '>新颖性核查<', '>创意卡片<', '>研究蓝图<']
   let at = -1
   for (const label of labels) {
     const next = html.indexOf(label, at + 1)
-    assert.ok(next > at, label + ' appears after the previous movement')
+    assert.ok(next > at, label + ' appears after the previous tab')
     at = next
   }
-  assert.ok(html.indexOf('这个想法是怎么形成的') < html.indexOf('支持它的引文'))
+  assert.match(html, /第 1 步，共 5 步/)
 })
 
-test('an insight names the claim it came from', () => {
+test('step one opens with a scene and the question it forces', () => {
   const { root } = fixture()
   const html = renderEntryPage(loadEntry(root, 'ins-abc'))
-  assert.match(html, /来源：<code>c-a<\/code>/)
-  assert.match(html, /心理测量学/)
+  assert.match(html, /想象这样一个情境/)
+  assert.match(html, /class="ip-question"/)
+  assert.match(html, /判决噪声/)
+  assert.match(html, /最初的想法/)
 })
 
-test('the novelty check prints shared words and what only this entry has', () => {
+test('step two names each borrowed insight and what it changes', () => {
   const { root } = fixture()
   const html = renderEntryPage(loadEntry(root, 'ins-abc'))
+  assert.match(html, /来自条目证据的洞察 1/)
+  assert.match(html, /它在这里怎么用/)
+  assert.match(html, /把这些观察结合起来/)
+  assert.match(html, /先测尺子的抖动/)
+})
+
+test('step three shows the idea being revised, not just compared', () => {
+  const { root } = fixture()
+  const html = renderEntryPage(loadEntry(root, 'ins-abc'))
+  assert.match(html, /最初的想法/)
+  assert.match(html, /阅读前人论文后的发现/)
+  assert.match(html, /修改后的问题/)
   assert.match(html, /重合度 42%/)
   assert.match(html, /只有这一条有：bottleneck/)
-  assert.match(html, /2501\.00001/)
-  assert.match(html, /不是模型判断/)
+  assert.match(html, /这不是近邻|不能证明剩下的想法是新颖的/)
 })
 
-test('a nearest neighbour that is not near is called not-near, not new', () => {
-  const { root } = fixture()
-  const file = path.join(root, 'research', 'out', 'insights', 'formation.json')
-  const store = JSON.parse(fs.readFileSync(file, 'utf8'))
-  store.entries['ins-abc'].novelty.nearest[0].overlap = 0.05
-  fs.writeFileSync(file, JSON.stringify(store))
-  const html = renderEntryPage(loadEntry(root, 'ins-abc'))
-  assert.match(html, /这不是近邻/)
-  assert.match(html, /不说明这条是新的/)
-})
-
-test('the card has steps, a claim, and what would count as failure', () => {
+test('step four is a card with steps, a contribution and its weakest point', () => {
   const { root } = fixture()
   const html = renderEntryPage(loadEntry(root, 'ins-abc'))
   assert.match(html, /测判决方差/)
-  assert.match(html, /可检验的主张/)
-  assert.match(html, /失败：翻转与噪声无关/)
+  assert.match(html, /这篇论文需要做出的贡献/)
+  assert.match(html, /这个想法最可能错在哪/)
+  assert.match(html, /缓存了上次判定/)
 })
 
-test('the blueprint carries the tests and the outputs', () => {
+test('step five carries numbered tests, support and what would weaken it', () => {
   const { root } = fixture()
   const html = renderEntryPage(loadEntry(root, 'ins-abc'))
-  assert.match(html, /重跑一致性/)
-  assert.match(html, /胜负是否稳定/)
-  assert.match(html, /分辨下限/)
+  assert.match(html, /检验 1/)
+  assert.match(html, /这能说明什么/)
+  assert.match(html, /支持它的证据/)
+  assert.match(html, /削弱它的结果/)
+  assert.match(html, /拟议的检验，不是结果/)
 })
 
 test('the clustering audit is folded away, and says what it is not', () => {
@@ -135,5 +155,16 @@ test('the page says who wrote it and which numbers were computed', () => {
   const { root } = fixture()
   const html = renderEntryPage(loadEntry(root, 'ins-abc'))
   assert.match(html, /auto\/deepseek-v4\.1-flash/)
-  assert.match(html, /第三、五步的数字由脚本算出/)
+  assert.match(html, /由脚本算出/)
+})
+
+test('a nearest neighbour that is not near is called not-near, not new', () => {
+  const { root } = fixture()
+  const file = path.join(root, 'research', 'out', 'insights', 'formation.json')
+  const store = JSON.parse(fs.readFileSync(file, 'utf8'))
+  store.entries['ins-abc'].novelty.nearest[0].overlap = 0.05
+  fs.writeFileSync(file, JSON.stringify(store))
+  const html = renderEntryPage(loadEntry(root, 'ins-abc'))
+  assert.match(html, /这不是近邻/)
+  assert.match(html, /不说明这条是新的/)
 })

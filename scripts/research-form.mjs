@@ -82,7 +82,10 @@ async function main() {
     return at === -1 ? fallback : argv[at + 1]
   }
   const model = flag('model', 'auto/deepseek-v4.1-flash')
-  const batchSize = Number(flag('batch', '3')) || 3
+  // Two entries per reply: the prompt now asks for the length InsightPro's cards
+  // actually carry (a ~180-character discovery, a 120-character failure), and a
+  // three-entry batch came back truncated often enough to cost more than it saved.
+  const batchSize = Number(flag('batch', '2')) || 2
   const only = flag('only', null)
   const dry = argv.includes('--dry')
   const force = argv.includes('--force')
@@ -110,11 +113,11 @@ async function main() {
   const failed = []
   for (const batch of batches(packs, batchSize)) {
     const prompt = renderFormationPrompt(batch)
-    let attempt = await runViaCli({ arm: 'cc', model, effort: 'high', cwd: ROOT, prompt, timeoutMs: 12 * 60_000 })
+    let attempt = await runViaCli({ arm: 'cc', model, effort: 'high', cwd: ROOT, prompt, timeoutMs: 15 * 60_000 })
     let check = attempt.ok ? checkFormation(attempt.reply, batch) : { ok: false, errors: [attempt.error || 'the CLI did not answer'], formation: null }
     if (!check.ok) {
       const retryPrompt = prompt + '\n\n上一次的输出没有通过检查，问题如下，请只输出修正后的 JSON：\n' + check.errors.map((error) => '- ' + error).join('\n')
-      attempt = await runViaCli({ arm: 'cc', model, effort: 'high', cwd: ROOT, prompt: retryPrompt, timeoutMs: 12 * 60_000 })
+      attempt = await runViaCli({ arm: 'cc', model, effort: 'high', cwd: ROOT, prompt: retryPrompt, timeoutMs: 15 * 60_000 })
       check = attempt.ok ? checkFormation(attempt.reply, batch) : { ok: false, errors: [attempt.error || 'the CLI did not answer'], formation: null }
     }
     if (!check.ok) {

@@ -13,8 +13,38 @@
 
 import { clusterClaims } from './insights.js'
 
-export const FORMATION_FIELDS = ['summary', 'scene', 'question', 'discovery', 'revision', 'claim', 'success', 'failure']
+export const FORMATION_FIELDS = [
+  'summary',
+  'scene',
+  'question',
+  'connection',
+  'initial',
+  'discovery',
+  'revision',
+  'claim',
+  'critique',
+  'success',
+  'failure',
+]
 export const FORMATION_LISTS = ['terms', 'insights', 'recipe', 'tests', 'outputs']
+
+// Lengths measured from the 36 cards in InsightPro's public catalog: their question runs ~290
+// English characters, each insight ~250, failure ~380. Chinese carries the same content in fewer
+// characters, so these are the equivalents, and they are floors rather than targets -- the point
+// is that a one-sentence field is a summary wearing the label of an argument.
+export const FIELD_MIN = {
+  summary: 30,
+  scene: 60,
+  question: 25,
+  connection: 60,
+  initial: 25,
+  discovery: 100,
+  revision: 50,
+  claim: 60,
+  critique: 40,
+  success: 60,
+  failure: 80,
+}
 
 export const STAGES = [
   { key: 'problem', label: '问题', note: '先看具体情境，再看它到底在问什么' },
@@ -150,28 +180,34 @@ export function renderFormationPrompt(packs) {
     return `### 条目 ${pack.id}\n结论：${pack.statement}\n证据（按发表年份排序）：\n${lines}${pack.dropped ? `\n（另有 ${pack.dropped} 条未列出）` : ''}`
   })
   return [
-    '你在替一个研究条目写「这个想法是怎么形成的」，按五步写，全部中文。读者要看到推理怎么演化，不是聚类参数。',
+    '你在替一个研究条目写「这个想法是怎么形成的」，按五步写，全部中文。读者要看到推理怎么演化，而不是聚类参数。',
     '',
-    '输出字段：',
-    '- summary：一句话说清这条主张。',
-    '- scene：一个具体情境。谁在什么情况下遇到什么麻烦，两三个句子，不要抽象。',
-    '- question：这个情境逼出的那个问题，一句话，问句。',
-    '- terms：2–4 个术语及其定义，[[\"术语\",\"定义\"], …]。',
-    '- insights：从别的领域借来的判断，1–3 条，每条 {\"plain\":\"借来的判断\",\"use\":\"在这里怎么用\",\"cite\":\"[c-…]\"}；cite 必须是该条目证据里的编号。',
-    '- discovery：查过之后，前人已经做了什么。逐条写，每条以 [c-…] 结尾；并说明它使起点假设的哪一部分不再成立。',
-    '- revision：因此改成。一句话。',
-    '- claim：修正后可被检验的主张，一句话，要能被实验推翻。',
-    '- recipe：创意卡片，2–4 步，每步 [\"步骤名\",\"具体做什么\"]。',
-    '- success：什么结果算成功。\n- failure：什么结果算失败。',
-    '- tests：先测什么，1–3 条，每条 [\"测试名\",\"怎么做\",\"回答什么问题\"]。',
-    '- outputs：这条会产出什么，3–5 条短语。',
+    '字数是最低要求，不是建议。一个字段只写一句话，读者看不出你想过什么，检查会拒收。',
+    '',
+    '输出字段（字数按中文字符计）：',
+    '- summary：40–70 字，一段话说清这条主张是什么、为什么值得追。',
+    '- initial：40–80 字，最初的想法或假设——在读到下面这些证据之前，你会怎么做。',
+    '- scene：90–160 字，一个具体情境。谁在什么情况下遇到什么麻烦，要有具体角色、动作和后果，不要抽象。',
+    '- question：50–100 字，这个情境逼出的问题，必须是问句，允许用两个分句把张力说清。',
+    '- terms：3–4 个术语，每个 ["术语","20–40 字的定义"]。',
+    '- insights：2–3 条从别的领域借来的判断，每条 {"title":"10–20 字的小标题","plain":"70–130 字的道理","use":"50–90 字，它在这里怎么改变设计","cite":"[c-…]"}；cite 必须是该条目证据里的编号。',
+    '- connection：80–140 字，把这些观察接起来靠的是什么机制或类比。',
+    '- discovery：180–300 字，分 3–5 句写「前人已经做了什么」，每句至少带一个 [c-…]；最后一句说明它使 initial 的哪一部分不再成立。',
+    '- revision：80–150 字，因此改成什么：研究问题、对象或边界怎么变。',
+    '- claim：90–160 字，修正后可被检验的主张，写清「如果……那么……；若……则被推翻」。',
+    '- critique：60–120 字，这个想法最可能错在哪：哪个假设最脆、哪种更简单的解释没被排除。',
+    '- recipe：3–5 步，每步 ["步骤名","35–70 字，具体做什么"]。',
+    '- success：90–150 字，什么结果算成功，要带可比较的量或方向。',
+    '- failure：120–200 字，什么结果算失败或削弱主张，写清是哪个环节坏了。',
+    '- tests：2–4 条，每条 ["测试名","50–90 字怎么做","40–70 字这条能排除什么"]。',
+    '- outputs：4–6 条，每条 10–25 字的具体产出（数据集、指标、对照表、判据）。',
     '',
     '规则（违反会被检查拒绝）：',
     '1. 只能使用上面列出的证据，不得引入未列出的论文、数字或结论。',
-    '2. insights 的每一条与 discovery 的每一行都必须带 [c-…]，编号必须来自该条目的证据列表。',
+    '2. insights 的每一条与 discovery 的每一句都必须带 [c-…]，编号必须来自该条目的证据列表。',
     '3. 年份未知就写「年份未知」，不要推测。',
-    '4. 不要复述结论，要写它是怎么来的。',
-    '5. 只输出 JSON：{"entries":{"<条目id>":{…}}}，不要解释。',
+    '4. 写推理的演化：先有什么假设，读到什么，因此怎么改；不要复述结论。',
+    '5. 只输出 JSON：{"entries":{"<条目id>":{…}}}，不要解释、不要 markdown 代码块。',
     '',
     blocks.join('\n\n'),
   ].join('\n')
@@ -217,36 +253,42 @@ export function checkFormation(reply, packs) {
     const known = new Set(pack.members.map((m) => m.id))
     const bad = []
     for (const field of FORMATION_FIELDS) {
-      if (typeof value[field] !== 'string' || value[field].trim().length < 8) bad.push(field)
+      const text = typeof value[field] === 'string' ? value[field].trim() : ''
+      if (text.length < (FIELD_MIN[field] ?? 8)) bad.push(field)
     }
     const insights = Array.isArray(value.insights) ? value.insights : []
-    if (insights.length < 1) bad.push('insights')
+    if (insights.length < 2) bad.push('insights')
     for (const insight of insights) {
       const cite = citationsOf(insight?.cite)[0]
       if (!cite || !known.has(cite)) bad.push('insights.cite')
-      if (typeof insight?.plain !== 'string' || typeof insight?.use !== 'string') bad.push('insights.plain')
+      if (typeof insight?.title !== 'string' || insight.title.trim().length < 6) bad.push('insights.title')
+      if (typeof insight?.plain !== 'string' || insight.plain.trim().length < 50) bad.push('insights.plain')
+      if (typeof insight?.use !== 'string' || insight.use.trim().length < 30) bad.push('insights.use')
     }
     const discovery = citationsOf(value.discovery)
     if (discovery.length === 0) bad.push('discovery.cite')
     if (discovery.some((cite) => !known.has(cite))) bad.push('discovery.invented')
     const recipe = Array.isArray(value.recipe) ? value.recipe : []
-    if (recipe.length < 2 || recipe.some((step) => !Array.isArray(step) || step.length < 2 || !String(step[1] || '').trim())) bad.push('recipe')
+    if (recipe.length < 3 || recipe.some((step) => !Array.isArray(step) || step.length < 2 || String(step[1] || '').trim().length < 20)) bad.push('recipe')
     const tests = Array.isArray(value.tests) ? value.tests : []
-    if (tests.length < 1 || tests.some((row) => !Array.isArray(row) || row.length < 2)) bad.push('tests')
+    if (tests.length < 2 || tests.some((row) => !Array.isArray(row) || row.length < 3 || String(row[1] || '').trim().length < 25)) bad.push('tests')
     const outputs = Array.isArray(value.outputs) ? value.outputs.filter((row) => String(row || '').trim()) : []
-    if (outputs.length < 2) bad.push('outputs')
+    if (outputs.length < 4) bad.push('outputs')
     const terms = Array.isArray(value.terms) ? value.terms.filter((row) => Array.isArray(row) && row.length >= 2) : []
-    if (terms.length < 1) bad.push('terms')
+    if (terms.length < 2) bad.push('terms')
     if (bad.length) {
       errors.push(`${id} is missing or mis-forms ${[...new Set(bad)].join(', ')}`)
       continue
     }
     formation[id] = {
       summary: value.summary.trim(),
+      initial: value.initial.trim(),
       scene: value.scene.trim(),
       question: value.question.trim(),
+      connection: value.connection.trim(),
       terms: terms.slice(0, 4).map((row) => [String(row[0]).trim(), String(row[1]).trim()]),
       insights: insights.slice(0, 3).map((insight) => ({
+        title: insight.title.trim(),
         plain: insight.plain.trim(),
         use: insight.use.trim(),
         cite: citationsOf(insight.cite)[0],
@@ -254,11 +296,12 @@ export function checkFormation(reply, packs) {
       discovery: value.discovery.trim(),
       revision: value.revision.trim(),
       claim: value.claim.trim(),
-      recipe: recipe.slice(0, 4).map((step) => [String(step[0]).trim(), String(step[1]).trim()]),
+      critique: value.critique.trim(),
+      recipe: recipe.slice(0, 5).map((step) => [String(step[0]).trim(), String(step[1]).trim()]),
       success: value.success.trim(),
       failure: value.failure.trim(),
-      tests: tests.slice(0, 3).map((row) => [String(row[0]).trim(), String(row[1]).trim(), String(row[2] ?? '').trim()]),
-      outputs: outputs.slice(0, 5).map((row) => String(row).trim()),
+      tests: tests.slice(0, 4).map((row) => [String(row[0]).trim(), String(row[1]).trim(), String(row[2] ?? '').trim()]),
+      outputs: outputs.slice(0, 6).map((row) => String(row).trim()),
       cites: [...new Set([...discovery, ...insights.map((insight) => citationsOf(insight.cite)[0]).filter(Boolean)])],
     }
   }

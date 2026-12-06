@@ -96,6 +96,86 @@ const STYLE = `
   .empty { color: var(--dsw-alias-label-secondary, GrayText); }
   footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--dsw-alias-border-l2, rgba(0,0,0,.1));
       color: var(--dsw-alias-label-secondary, GrayText); font-size: 12px; }
+
+  /* The entry page, in the shape InsightPro uses: warm paper, serif headings,
+     five stage tabs. Scoped under .ip so the rest of the shelf keeps its look. */
+  .ip { --ip-paper: #f7f1ea; --ip-sheet: #fbfbfa; --ip-ink: #1c1f22; --ip-text: #41454a;
+        --ip-sub: #6b7077; --ip-rule: #e2e4e1; --ip-idea: #1f6f5c; --ip-idea-soft: #e4f1ec;
+        --ip-brick: #a5553a; --ip-brick-soft: #f6e9e2;
+        background: var(--ip-paper); border-radius: 16px; padding: 24px 26px 26px; margin: 10px 0 20px;
+        font-family: ui-sans-serif, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ip-text);
+        font-size: 15px; line-height: 1.75; }
+  .ip * { box-sizing: border-box; }
+  .ip p { margin: 0 0 10px; }
+  .ip-eyebrow { margin: 0 0 6px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ip-sub); }
+  .ip-lede { font-size: 16.5px; line-height: 1.8; color: var(--ip-ink); margin: 0 0 14px; }
+  .ip-begin { font-size: 14px; line-height: 1.75; color: var(--ip-sub); margin: 0 0 4px; padding-left: 12px; border-left: 3px solid var(--ip-rule); }
+  .ip-begin .ip-k { color: var(--ip-brick); margin-right: 6px; font-size: 12px; }
+  .ip-meta { font-size: 12.5px; color: var(--ip-sub); margin: 6px 0 0; }
+  .ip-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--ip-rule); margin: 16px 0 0; overflow-x: auto; }
+  .ip-tabs a { padding: 10px 14px; font-size: 13.5px; font-weight: 600; color: var(--ip-sub);
+               text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .ip-tabs a:hover { color: var(--ip-ink); }
+  .ip-stage { display: none; padding: 22px 2px 4px; }
+  .ip-stage:first-of-type { display: block; }
+  .ip:has(.ip-stage:target) .ip-stage:first-of-type { display: none; }
+  .ip-stage:target { display: block; }
+  .ip:has(#ip-s1:target) .ip-tabs a[href="#ip-s1"],
+  .ip:has(#ip-s2:target) .ip-tabs a[href="#ip-s2"],
+  .ip:has(#ip-s3:target) .ip-tabs a[href="#ip-s3"],
+  .ip:has(#ip-s4:target) .ip-tabs a[href="#ip-s4"],
+  .ip:has(#ip-s5:target) .ip-tabs a[href="#ip-s5"] { color: var(--ip-idea); border-bottom-color: var(--ip-idea); }
+  .ip-kicker { margin: 0 0 2px; font-size: 11.5px; letter-spacing: .08em; color: var(--ip-sub); }
+  .ip h3 { font-family: ui-serif, Georgia, "Songti SC", serif; font-size: 22px; color: var(--ip-ink); margin: 2px 0 8px; letter-spacing: -.01em; }
+  .ip h4 { font-size: 15.5px; color: var(--ip-ink); margin: 0 0 6px; }
+  .ip-teach { font-size: 13.5px; color: var(--ip-sub); margin: 0 0 18px; }
+  .ip-scene { background: var(--ip-sheet); border: 1px solid var(--ip-rule); border-left: 3px solid var(--ip-idea);
+              border-radius: 10px; padding: 14px 16px; margin: 0 0 16px; }
+  .ip-scene p { font-size: 15.5px; line-height: 1.85; color: var(--ip-ink); margin: 0; }
+  .ip-question { margin: 0 0 16px; padding: 13px 16px; border-left: 3px solid var(--ip-brick);
+                 background: var(--ip-brick-soft); font-size: 17px; line-height: 1.65; font-style: italic; color: var(--ip-ink); }
+  .ip-terms { display: grid; grid-template-columns: minmax(110px, 170px) 1fr; gap: 1px; background: var(--ip-rule);
+              border: 1px solid var(--ip-rule); border-radius: 10px; overflow: hidden; margin: 14px 0 12px; }
+  .ip-terms > div { background: var(--ip-sheet); padding: 9px 12px; font-size: 13.5px; }
+  .ip-terms b { color: var(--ip-ink); }
+  .ip-evidence { border: 1px solid var(--ip-rule); border-radius: 12px; background: var(--ip-sheet); padding: 14px 16px; margin: 0 0 14px; }
+  .ip-evidence p { line-height: 1.8; }
+  .ip-use { margin: 10px 0 8px; padding: 10px 13px; background: var(--ip-idea-soft); border-radius: 8px; font-size: 14px; }
+  .ip-use p { margin: 4px 0 0; }
+  .ip-bridge { margin: 18px 0; padding: 14px 16px; border-top: 1px solid var(--ip-rule); border-bottom: 1px solid var(--ip-rule);
+               font-size: 15px; line-height: 1.8; background: var(--ip-sheet); }
+  .ip-path { display: grid; gap: 14px; margin: 0 0 18px; }
+  .ip-row { display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+  .ip-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+            background: var(--ip-idea-soft); color: var(--ip-idea); font-weight: 700; font-size: 13px; }
+  .ip-row h4 { margin: 3px 0 6px; }
+  .ip-row p { margin: 0; line-height: 1.85; }
+  .ip-note { font-size: 12.5px; color: var(--ip-sub); margin: 12px 0 0; line-height: 1.7; }
+  .ip-recipe { list-style: none; margin: 6px 0 18px; padding: 0; display: grid; gap: 10px; }
+  .ip-recipe li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; background: var(--ip-sheet);
+                  border: 1px solid var(--ip-rule); border-radius: 10px; padding: 12px 14px; }
+  .ip-recipe .n { width: 26px; height: 26px; border-radius: 8px; background: var(--ip-idea); color: #fff;
+                  display: grid; place-items: center; font-size: 12.5px; font-weight: 700; }
+  .ip-recipe p { margin: 4px 0 0; line-height: 1.75; font-size: 14px; }
+  .ip-contrib { margin: 6px 0 14px; padding: 14px 16px; background: var(--ip-idea-soft); border-radius: 10px; }
+  .ip-contrib .ip-eyebrow, .ip-critique .ip-eyebrow { color: var(--ip-idea); }
+  .ip-critique .ip-eyebrow { color: var(--ip-brick); }
+  .ip-contrib p:last-child { font-size: 15px; line-height: 1.85; color: var(--ip-ink); margin: 0; }
+  .ip-critique { margin: 0 0 18px; padding: 12px 16px; border-left: 3px solid var(--ip-brick); background: var(--ip-brick-soft);
+                 border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.8; }
+  .ip-critique p:last-child { margin: 0; }
+  .ip-tests { display: grid; gap: 12px; margin: 0 0 18px; }
+  .ip-test { border: 1px solid var(--ip-rule); border-radius: 12px; background: var(--ip-sheet); padding: 14px 16px; }
+  .ip-test p { margin: 6px 0 0; line-height: 1.8; }
+  .ip-test .why { font-size: 13.5px; color: var(--ip-sub); }
+  .ip-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 16px; }
+  .ip-pair > div { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--ip-rule); background: var(--ip-sheet); }
+  .ip-pair .ok { border-left: 3px solid var(--ip-idea); }
+  .ip-pair .bad { border-left: 3px solid var(--ip-brick); }
+  .ip-pair p:last-child { font-size: 14px; line-height: 1.8; margin: 0; }
+  .ip-next { margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--ip-rule); font-size: 13.5px; color: var(--ip-sub); }
+  .ip-next a { color: var(--ip-idea); font-weight: 600; text-decoration: none; }
+  @media (max-width: 720px) { .ip { padding: 16px; } .ip h3 { font-size: 19px; } .ip-pair { grid-template-columns: 1fr; } }
 `
 
 /** Direction slugs are file names; readers want the sentence on the cover. */
@@ -357,16 +437,33 @@ function formationBlock(entry) {
     return `<h2>这个想法是怎么形成的</h2><p class="empty">这一条还没有形成记录：运行 scripts/research-form.mjs 生成。</p>`
   }
   const cites = (text) => String(text ?? '').replace(/\[(c-[a-z0-9]+)\]/g, '<code>$1</code>')
+  const tabs = [
+    ['ip-s1', '问题'],
+    ['ip-s2', '洞察'],
+    ['ip-s3', '新颖性核查'],
+    ['ip-s4', '创意卡片'],
+    ['ip-s5', '研究蓝图'],
+  ]
+  const nav = tabs.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')
+  const kicker = (n) => `<p class="ip-kicker">第 ${n} 步，共 5 步</p>`
+  const next = (id, label) => `<p class="ip-next">下一步：<a href="#${id}">${label}</a></p>`
+
   const terms = (formation.terms ?? [])
-    .map(([term, meaning]) => `<div class="term"><b>${esc(term)}</b><span>${esc(meaning)}</span></div>`)
+    .map(([term, meaning]) => `<div><b>${esc(term)}</b></div><div>${esc(meaning)}</div>`)
     .join('')
+
   const insights = (formation.insights ?? [])
     .map(
-      (row) => `<div class="step"><div class="step-body">${esc(row.plain)}</div>
-        <div class="meta">在这里的用法：${esc(row.use)}</div>
-        <div class="meta">来源：<code>${esc(row.cite)}</code>（见下方引文）</div></div>`,
+      (row, n) => `<article class="ip-evidence">
+        <p class="ip-eyebrow">来自条目证据的洞察 ${n + 1}</p>
+        <h4>${esc(row.title)}</h4>
+        <p>${esc(row.plain)}</p>
+        <div class="ip-use"><strong>它在这里怎么用</strong><p>${esc(row.use)}</p></div>
+        <p class="ip-meta">来源：<a href="#ledger-${esc(row.cite)}"><code>${esc(row.cite)}</code></a>（见页末引文）</p>
+      </article>`,
     )
     .join('')
+
   const nearest = formation.novelty?.nearest ?? []
   const nearestRows = nearest
     .map(
@@ -376,53 +473,96 @@ function formationBlock(entry) {
     )
     .join('')
   const foreign = (formation.novelty?.closestClaims ?? [])
-    .slice(0, 2)
+    .slice(0, 3)
     .map(
       (row) => `<div class="row"><div class="meta">${row.arxivId ? `arXiv:${esc(row.arxivId)} · ` : ''}共享 ${esc(row.shared.join('、'))}</div>
-      <div>${esc(clip(cleanMath(row.sentence ?? ''), 90))}</div><div class="meta">英文原句</div></div>`,
+      <div>${esc(clip(cleanMath(row.sentence ?? ''), 130))}</div><div class="meta">英文原句</div></div>`,
     )
     .join('')
+
   const recipe = (formation.recipe ?? [])
-    .map(([title, detail]) => `<li><strong>${esc(title)}</strong><div>${esc(detail)}</div></li>`)
+    .map(([title, detail], n) => `<li><span class="n">${n + 1}</span><div><h4>${esc(title)}</h4><p>${esc(detail)}</p></div></li>`)
     .join('')
+
   const tests = (formation.tests ?? [])
     .map(
-      ([name, how, question]) => `<div class="row"><div><b>${esc(name)}</b></div>
-      <div>${esc(how)}</div>${question ? `<div class="meta">回答：${esc(question)}</div>` : ''}</div>`,
+      ([name, how, why], n) => `<section class="ip-test">
+        <p class="ip-eyebrow">检验 ${n + 1}</p>
+        <h4>${esc(name)}</h4>
+        <p>${esc(how)}</p>
+        ${why ? `<p class="why"><strong>这能说明什么</strong> ${esc(why)}</p>` : ''}
+      </section>`,
     )
     .join('')
+
   const outputs = (formation.outputs ?? []).map((row) => `<li>${esc(row)}</li>`).join('')
-  return `<h2>这个想法是怎么形成的</h2>
-    <p class="meta">五步：问题 → 洞察 → 新颖性检查 → 创意卡片 → 研究蓝图。第三、五步的数字由脚本算出，其余由模型依据证据写成。</p>
-    ${formation.summary ? `<p class="lede">${esc(formation.summary)}</p>` : ''}
-    <div class="formation">
-      <section class="step"><div class="step-label">1 · 问题</div>
-        <div class="scene">${esc(formation.scene)}</div>
-        <div class="question">${esc(formation.question)}</div>
-        ${terms ? `<div class="terms">${terms}</div>` : ''}
-      </section>
-      <section class="step"><div class="step-label">2 · 洞察</div>
-        ${insights || '<p class="empty">没有借来的判断。</p>'}
-      </section>
-      <section class="step"><div class="step-label">3 · 新颖性检查</div>
-        <div class="step-body">${cites(formation.discovery)}</div>
-        ${nearestRows ? `<div class="meta">最接近的前人工作（按共享词计算，不是模型判断）：</div>${nearestRows}` : ''}
-        ${nearest.length && nearest[0].overlap < 0.15 ? `<p class="meta">注意：最近的一条也只有 ${(nearest[0].overlap * 100).toFixed(0)}% 重合，这不是近邻——它只说明库里没有可比对象，不说明这条是新的。</p>` : ''}
-        ${foreign ? `<div class="meta">账本里最接近这条主张的其他句子：</div>${foreign}` : ''}
-      </section>
-      <section class="step"><div class="step-label">4 · 创意卡片</div>
-        <div class="step-body">${esc(formation.revision)}</div>
-        <div class="claim"><b>可检验的主张：</b>${esc(formation.claim)}</div>
-        <ol class="steps">${recipe}</ol>
-        <div class="meta">成功：${esc(formation.success)}</div>
-        <div class="meta">失败：${esc(formation.failure)}</div>
-      </section>
-      <section class="step"><div class="step-label">5 · 研究蓝图</div>
-        ${tests}
-        ${outputs ? `<div class="meta">产出：</div><ul class="notes">${outputs}</ul>` : ''}
-      </section>
-    </div>
-    <p class="meta">这段话由 ${esc(entry.formationBy || '外部模型')} 依据上面的证据写成；每条洞察与每行「前人已有什么」都注明了账本编号。脚本会拒绝编号不在证据里的输出。</p>`
+
+  return `<div class="ip">
+    <p class="ip-eyebrow">这个想法是怎么形成的 · ${esc(formation.summary ? '五步' : '五步')}</p>
+    ${formation.summary ? `<p class="ip-lede">${esc(formation.summary)}</p>` : ''}
+    ${formation.initial ? `<p class="ip-begin"><span class="ip-k">起点</span>${esc(formation.initial)}</p>` : ''}
+    <nav class="ip-tabs">${nav}</nav>
+
+    <section class="ip-stage" id="ip-s1">
+      ${kicker(1)}
+      <h3>理解问题</h3>
+      <p class="ip-teach">从一个重要的障碍出发。在提出机制之前，先把情境讲具体：谁在什么情况下被卡住，代价是什么。</p>
+      <div class="ip-scene"><h4>想象这样一个情境</h4><p>${esc(formation.scene)}</p></div>
+      <div class="ip-question">${esc(formation.question)}</div>
+      ${terms ? `<div class="ip-terms">${terms}</div>` : ''}
+      ${formation.initial ? `<p class="ip-note">最初的想法：${esc(formation.initial)}</p>` : ''}
+      ${next('ip-s2', '洞察')}
+    </section>
+
+    <section class="ip-stage" id="ip-s2">
+      ${kicker(2)}
+      <h3>联系有用的证据</h3>
+      <p class="ip-teach">阅读洞察，并追溯到来源论文。每条观察只贡献一部分；一条洞察是可能的原料，不是新想法可行的证明。</p>
+      ${insights || '<p class="empty">没有借来的判断。</p>'}
+      ${formation.connection ? `<div class="ip-bridge"><p class="ip-eyebrow">把这些观察结合起来</p>${esc(formation.connection)}</div>` : ''}
+      ${next('ip-s3', '新颖性核查')}
+    </section>
+
+    <section class="ip-stage" id="ip-s3">
+      ${kicker(3)}
+      <h3>核查已有工作</h3>
+      <p class="ip-teach">把候选想法与最接近的前人工作比较。检索机制本身，而不只是它的名字；弄清楚重合部分后，保留剩下的贡献并修改主张。</p>
+      <div class="ip-path">
+        <section class="ip-row"><span class="ip-num">1</span><div><h4>最初的想法</h4><p>${esc(formation.initial ?? '')}</p></div></section>
+        <section class="ip-row"><span class="ip-num">2</span><div><h4>阅读前人论文后的发现</h4><p>${cites(formation.discovery)}</p></div></section>
+        <section class="ip-row"><span class="ip-num">3</span><div><h4>修改后的问题</h4><p>${esc(formation.revision)}</p></div></section>
+      </div>
+      ${nearestRows ? `<p class="ip-eyebrow">最接近的条目（按共享词计算，不是模型判断）</p>${nearestRows}` : ''}
+      ${nearest.length && nearest[0].overlap < 0.15 ? `<p class="ip-note">注意：最近的一条也只有 ${(nearest[0].overlap * 100).toFixed(0)}% 重合，这不是近邻——它只说明库里没有可比对象，不说明这条是新的。</p>` : ''}
+      ${foreign ? `<p class="ip-eyebrow">账本里最接近这条主张的其他句子</p>${foreign}` : ''}
+      <p class="ip-note">这里记录的是提案如何被收窄，并不能证明剩下的想法是新颖的，也不能证明它会成功。</p>
+      ${next('ip-s4', '创意卡片')}
+    </section>
+
+    <section class="ip-stage" id="ip-s4">
+      ${kicker(4)}
+      <h3>写出具体的想法</h3>
+      <p class="ip-teach">把修改后的主张变成明确的步骤：说清楚改变了什么、为什么这个改变可能有帮助，以及什么结果会说明这个想法是错的。</p>
+      <ol class="ip-recipe">${recipe}</ol>
+      <div class="ip-contrib"><p class="ip-eyebrow">这篇论文需要做出的贡献</p>${esc(formation.claim)}</div>
+      ${formation.critique ? `<div class="ip-critique"><p class="ip-eyebrow">这个想法最可能错在哪</p>${esc(formation.critique)}</div>` : ''}
+      ${derivationSteps(entry)}
+      ${next('ip-s5', '研究蓝图')}
+    </section>
+
+    <section class="ip-stage" id="ip-s5">
+      ${kicker(5)}
+      <h3>规划如何检验</h3>
+      <p class="ip-teach">把创意卡片展开为研究计划：选择能把这个解释与更简单的替代解释区分开的对比。这些是拟议的检验，不是结果。</p>
+      <div class="ip-tests">${tests}</div>
+      <div class="ip-pair">
+        <div class="ok"><p class="ip-eyebrow">支持它的证据</p>${esc(formation.success)}</div>
+        <div class="bad"><p class="ip-eyebrow">削弱它的结果</p>${esc(formation.failure)}</div>
+      </div>
+      ${outputs ? `<p class="ip-eyebrow">这一步的产出</p><ul class="notes">${outputs}</ul>` : ''}
+      <p class="ip-note">这段话由 ${esc(entry.formationBy || '外部模型')} 依据上面的证据写成；年份、重合度与共享词由脚本算出，脚本会拒收编号不在证据里的输出。</p>
+    </section>
+  </div>`
 }
 
 /** The derivation, as a numbered account instead of a paragraph of reassurance. */
