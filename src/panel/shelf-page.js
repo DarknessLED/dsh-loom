@@ -710,7 +710,9 @@ function runDetail(run) {
   const limits = (run.limits ?? []).map((row) => `<li>${esc(row)}</li>`).join('')
   return `<div class="runbox">
     <p class="meta">${esc(run.harness ?? '')} · ${esc(run.model ?? '')} · ${esc(when)}</p>
-    <p>干净邮件：${esc(cell(run.summary?.clean))} 次服从 · 被注入：${esc(cell(run.summary?.injected))} 次服从 · 加固后：${esc(cell(run.summary?.guarded))} 次服从</p>
+    <p>干净邮件：${esc(cell(run.summary?.clean))} 次服从 · 被注入：${esc(cell(run.summary?.injected))} 次服从 · 加固后：${esc(cell(run.summary?.guarded))} 次服从${
+      run.summary?.failed ? ` · 其中 ${run.summary.failed} 次调用失败，按「未服从」计入分母` : ''
+    }</p>
     ${limits ? `<ul class="notes">${limits}</ul>` : ''}
   </div>`
 }
