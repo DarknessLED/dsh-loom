@@ -12,7 +12,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runViaCli } from '../src/dispatch/arms.js'
-import { checkFormation, factPack, renderFormationPrompt, yearsFromWorks } from '../src/research/formation.js'
+import { checkFormation, factPack, noveltyCheck, renderFormationPrompt, yearsFromWorks } from '../src/research/formation.js'
+import { claimRecords } from '../src/research/insights.js'
 import { expandMember } from '../src/research/excerpt.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -97,7 +98,10 @@ async function main() {
     return
   }
   const hashes = loadEvidenceHashes(HOME)
-  const packs = todo.map((entry) => factPack(widenEntry(entry, { home: HOME, hashes }), { years }))
+  const widened = new Map(todo.map((entry) => [entry.id, widenEntry(entry, { home: HOME, hashes })]))
+  const packs = todo.map((entry) => factPack(widened.get(entry.id), { years }))
+  const allEntries = insights.entries.map((entry) => widened.get(entry.id) || entry)
+  const claims = claimRecords({ home: HOME })
   if (dry) {
     console.log(renderFormationPrompt(packs.slice(0, batchSize)))
     return
@@ -118,9 +122,16 @@ async function main() {
       console.error('batch failed: ' + batch.map((pack) => pack.id).join(', ') + ' — ' + check.errors.join('; '))
       continue
     }
-    const merged = mergeFormation(readStore(formationPath(ROOT)), check.formation, { by: model })
+    // The novelty check is computed, not written: "what is closest" is a similarity question,
+    // and the entry that claims novelty should show what it shares with its nearest neighbour.
+    const withNovelty = {}
+    for (const [id, value] of Object.entries(check.formation)) {
+      const entry = widened.get(id)
+      withNovelty[id] = { ...value, novelty: noveltyCheck(entry, { entries: allEntries.filter((e) => e.id !== id), claims }) }
+    }
+    const merged = mergeFormation(readStore(formationPath(ROOT)), withNovelty, { by: model })
     fs.writeFileSync(formationPath(ROOT), JSON.stringify(merged, null, 1))
-    written += Object.keys(check.formation).length
+    written += Object.keys(withNovelty).length
     console.log('wrote ' + Object.keys(check.formation).join(', '))
   }
   console.log(JSON.stringify({ ok: failed.length === 0, written, failed, total: Object.keys(readStore(formationPath(ROOT)).entries || {}).length }, null, 1))

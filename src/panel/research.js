@@ -403,7 +403,12 @@ export function loadEntry(root, id) {
   // The page reads the entry itself, not only its markdown: a card needs the
   // statement, the papers and the quotations, and re-parsing its own markdown to
   // get them is how a page drifts from the JSON it claims to show.
-  const gloss = loadGlosses(root)[id]
+  const glosses = loadGlosses(root)
+  const gloss = glosses[id]
+  // The novelty table names other entries. Showing their English statements to a
+  // reader who asked for Chinese is how the page looked untranslated; where a
+  // gloss exists it is used, and where it does not the English is clipped short.
+  const neighborGlosses = {}
   const derivation = loadDerivation(root)
   const quotes = loadQuotes(root)
   const formation = loadFormation(root)
@@ -415,6 +420,9 @@ export function loadEntry(root, id) {
     const widened = expandMember(member, { home: join(homedir(), '.dsh', 'loom'), evidenceHashes: hashes })
     return { ...widened, zh: quotes.quotes[widened.id] ?? null }
   })
+  for (const row of formation.entries?.[id]?.novelty?.nearest ?? []) {
+    if (typeof glosses[row.id] === 'string') neighborGlosses[row.id] = glosses[row.id]
+  }
   return {
     ...entry,
     members,
@@ -422,6 +430,7 @@ export function loadEntry(root, id) {
     direction: entry.direction ?? null,
     gloss: typeof gloss === 'string' ? gloss : null,
     derivation: derivation.entries?.[id] ?? null,
+    neighborGlosses,
     formation: formation.entries?.[id] ?? null,
     formationBy: formation.by,
     corpus: derivation.corpus ?? null,

@@ -182,7 +182,14 @@ function page(title, subtitle, body, active = '') {
     `<a class="nav${active === key ? ' on' : ''}" href="${href}">${label}</a>`
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · 调研库</title><style>${STYLE}    .formation { display: grid; gap: 14px; margin: 18px 0 10px }
+<title>${esc(title)} · 调研库</title><style>${STYLE}    .formation { display: grid; gap: 18px; margin: 18px 0 10px }
+    .scene { font-size: 15px; line-height: 1.8; color: var(--dsw-alias-label-secondary, GrayText) }
+    .question { margin: 10px 0 6px; font-weight: 620; font-size: 15.5px }
+    .terms { display: grid; gap: 6px; margin-top: 10px }
+    .term { display: grid; grid-template-columns: 140px 1fr; gap: 10px; font-size: 13.5px }
+    .term b { font-weight: 650 }
+    .term span { color: var(--dsw-alias-label-secondary, GrayText) }
+    .claim { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: var(--dsw-alias-bg-tertiary, rgba(0,0,0,.04)) }
     .step { border-left: 3px solid var(--loom-line, #e3e6ec); padding: 2px 0 2px 14px }
     .step-label { font-weight: 650; font-size: 14px; margin-bottom: 4px }
     .step-body { line-height: 1.75; font-size: 15px }
@@ -344,29 +351,78 @@ export function renderEntryPage(entry) {
  * defends the belief, and it can be argued with.
  */
 function formationBlock(entry) {
+  const glosses = entry?.neighborGlosses ?? {}
   const formation = entry?.formation
   if (!formation) {
     return `<h2>这个想法是怎么形成的</h2><p class="empty">这一条还没有形成记录：运行 scripts/research-form.mjs 生成。</p>`
   }
-  const cited = String(formation.finding ?? '').replace(/\[(c-[a-z0-9]+)\]/g, '<code>$1</code>')
-  const blueprint = (formation.blueprint ?? []).map((step) => `<li>${esc(step)}</li>`).join('')
-  const rows = [
-    ['起点', formation.initial, '在读到下面这些证据之前，最朴素的做法'],
-    ['查过之后', cited, '文献里已经有什么，以及它推翻了起点的哪一部分'],
-    ['因此改成', formation.revision, '被证据修正之后，这条现在主张什么'],
-    ['靠什么接起来', formation.connection, '这些分散的句子凭什么能连成一个判断'],
-    ['它最可能错在哪', formation.critique, '一个具体的、能被实验推翻的弱点'],
-  ]
-    .filter(([, text]) => text)
+  const cites = (text) => String(text ?? '').replace(/\[(c-[a-z0-9]+)\]/g, '<code>$1</code>')
+  const terms = (formation.terms ?? [])
+    .map(([term, meaning]) => `<div class="term"><b>${esc(term)}</b><span>${esc(meaning)}</span></div>`)
+    .join('')
+  const insights = (formation.insights ?? [])
     .map(
-      ([label, text, note]) =>
-        `<div class="step"><div class="step-label">${esc(label)}</div><div class="step-body">${text}</div><div class="meta">${esc(note)}</div></div>`,
+      (row) => `<div class="step"><div class="step-body">${esc(row.plain)}</div>
+        <div class="meta">在这里的用法：${esc(row.use)}</div>
+        <div class="meta">来源：<code>${esc(row.cite)}</code>（见下方引文）</div></div>`,
     )
     .join('')
+  const nearest = formation.novelty?.nearest ?? []
+  const nearestRows = nearest
+    .map(
+      (row) => `<div class="row"><div class="meta">重合度 ${(row.overlap * 100).toFixed(0)}% · 共享 ${row.shared.length} 个词：${esc(row.shared.slice(0, 8).join('、')) || '无'}</div>
+      <div><a href="/dsh-loom/research/insights/${esc(row.id)}">${esc(glosses[row.id] || clip(row.statement ?? row.id, 140))}</a></div>
+      ${row.onlyHere?.length ? `<div class="meta">只有这一条有：${esc(row.onlyHere.join('、'))}</div>` : ''}</div>`,
+    )
+    .join('')
+  const foreign = (formation.novelty?.closestClaims ?? [])
+    .slice(0, 2)
+    .map(
+      (row) => `<div class="row"><div class="meta">${row.arxivId ? `arXiv:${esc(row.arxivId)} · ` : ''}共享 ${esc(row.shared.join('、'))}</div>
+      <div>${esc(clip(cleanMath(row.sentence ?? ''), 90))}</div><div class="meta">英文原句</div></div>`,
+    )
+    .join('')
+  const recipe = (formation.recipe ?? [])
+    .map(([title, detail]) => `<li><strong>${esc(title)}</strong><div>${esc(detail)}</div></li>`)
+    .join('')
+  const tests = (formation.tests ?? [])
+    .map(
+      ([name, how, question]) => `<div class="row"><div><b>${esc(name)}</b></div>
+      <div>${esc(how)}</div>${question ? `<div class="meta">回答：${esc(question)}</div>` : ''}</div>`,
+    )
+    .join('')
+  const outputs = (formation.outputs ?? []).map((row) => `<li>${esc(row)}</li>`).join('')
   return `<h2>这个想法是怎么形成的</h2>
-    <div class="formation">${rows}</div>
-    ${blueprint ? `<div class="step"><div class="step-label">怎么验证它</div><ol class="steps">${blueprint}</ol></div>` : ''}
-    <p class="meta">这段话由 ${esc(entry.formationBy || '外部模型')} 依据上面的证据写成；每一条「查过之后」都注明了账本编号，编号对应右侧引文。它没有引入任何未列出的论文——脚本会拒绝编号不在证据里的输出。</p>`
+    <p class="meta">五步：问题 → 洞察 → 新颖性检查 → 创意卡片 → 研究蓝图。第三、五步的数字由脚本算出，其余由模型依据证据写成。</p>
+    ${formation.summary ? `<p class="lede">${esc(formation.summary)}</p>` : ''}
+    <div class="formation">
+      <section class="step"><div class="step-label">1 · 问题</div>
+        <div class="scene">${esc(formation.scene)}</div>
+        <div class="question">${esc(formation.question)}</div>
+        ${terms ? `<div class="terms">${terms}</div>` : ''}
+      </section>
+      <section class="step"><div class="step-label">2 · 洞察</div>
+        ${insights || '<p class="empty">没有借来的判断。</p>'}
+      </section>
+      <section class="step"><div class="step-label">3 · 新颖性检查</div>
+        <div class="step-body">${cites(formation.discovery)}</div>
+        ${nearestRows ? `<div class="meta">最接近的前人工作（按共享词计算，不是模型判断）：</div>${nearestRows}` : ''}
+        ${nearest.length && nearest[0].overlap < 0.15 ? `<p class="meta">注意：最近的一条也只有 ${(nearest[0].overlap * 100).toFixed(0)}% 重合，这不是近邻——它只说明库里没有可比对象，不说明这条是新的。</p>` : ''}
+        ${foreign ? `<div class="meta">账本里最接近这条主张的其他句子：</div>${foreign}` : ''}
+      </section>
+      <section class="step"><div class="step-label">4 · 创意卡片</div>
+        <div class="step-body">${esc(formation.revision)}</div>
+        <div class="claim"><b>可检验的主张：</b>${esc(formation.claim)}</div>
+        <ol class="steps">${recipe}</ol>
+        <div class="meta">成功：${esc(formation.success)}</div>
+        <div class="meta">失败：${esc(formation.failure)}</div>
+      </section>
+      <section class="step"><div class="step-label">5 · 研究蓝图</div>
+        ${tests}
+        ${outputs ? `<div class="meta">产出：</div><ul class="notes">${outputs}</ul>` : ''}
+      </section>
+    </div>
+    <p class="meta">这段话由 ${esc(entry.formationBy || '外部模型')} 依据上面的证据写成；每条洞察与每行「前人已有什么」都注明了账本编号。脚本会拒绝编号不在证据里的输出。</p>`
 }
 
 /** The derivation, as a numbered account instead of a paragraph of reassurance. */
