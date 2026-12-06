@@ -14,6 +14,7 @@
 //      sees `\mathbf{Tr}_{t-1}` learns nothing.
 import { escapeHtml as esc } from './board.js'
 import { renderMarkdown } from './md.js'
+import { harnessFor, missingFor } from '../research/blueprint.js'
 
 const STYLE = `
   :root { color-scheme: light dark; }
@@ -173,8 +174,15 @@ const STYLE = `
   .ip-pair .ok { border-left: 3px solid var(--ip-idea); }
   .ip-pair .bad { border-left: 3px solid var(--ip-brick); }
   .ip-pair p:last-child { font-size: 14px; line-height: 1.8; margin: 0; }
-  .cardlinks { margin: 10px 0 0; font-size: 12.5px; }
-  .cardlinks a { margin-right: 12px; color: var(--ip-idea); text-decoration: none; border-bottom: 1px solid rgba(31,111,92,.35); }
+  /* The two views a card offers must not look like a stray footnote: on the
+     index they sit outside the .ip paper card, where its colour variables do
+     not exist, so the colour is literal and has a fallback. */
+  .cardlinks { margin: 14px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .cardlinks a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 13px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 620; text-decoration: none; color: #1f6f5c;
+    background: rgba(31,111,92,.08); border: 1px solid rgba(31,111,92,.22); }
+  .cardlinks a:hover { background: rgba(31,111,92,.15); border-color: rgba(31,111,92,.4); }
+  .cardlinks a::after { content: "→"; font-weight: 500; }
   .ip-title { font-size: 30px; margin: 4px 0 10px; }
   .ip-card { background: #fff; border: 1px solid var(--ip-rule); border-radius: 10px; padding: 18px 20px; margin: 12px 0 20px; }
   .ip-field { margin: 0 0 12px; line-height: 1.75; }
@@ -187,15 +195,31 @@ const STYLE = `
   .ip-table th, .ip-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ip-rule); vertical-align: top; }
   .ip-table th { font-size: 12px; color: var(--ip-sub); font-weight: 600; }
   .ip-table td a { color: var(--ip-idea); text-decoration: none; }
-  .ip-stepnav { display: flex; gap: 10px; justify-content: space-between; align-items: stretch; margin: 24px 0 0; padding-top: 14px; border-top: 1px solid var(--ip-rule); flex-wrap: wrap; }
-  .ip-stepnav a, .ip-stepnav span.off { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px;
-    font-size: 14.5px; font-weight: 600; text-decoration: none; border: 1px solid var(--ip-rule); }
-  .ip-stepnav a.next { background: var(--ip-idea); color: #fff; border-color: var(--ip-idea); }
+  .ip-stepnav { display: flex; gap: 12px; justify-content: space-between; align-items: stretch; margin: 26px 0 2px;
+    padding-top: 16px; border-top: 1px solid var(--ip-rule); flex-wrap: wrap; }
+  .ip-stepnav a, .ip-stepnav span.off { display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 52px; padding: 0 24px; border-radius: 999px; font-size: 15.5px; font-weight: 650;
+    text-decoration: none; border: 1px solid var(--ip-rule); line-height: 1.2; }
+  .ip-stepnav a:focus-visible { outline: 2px solid var(--ip-idea); outline-offset: 2px; }
+  .ip-stepnav a.next { background: var(--ip-idea); color: #fff; border-color: var(--ip-idea); padding: 0 28px;
+    box-shadow: 0 6px 16px rgba(31,111,92,.18); }
   .ip-stepnav a.next:hover { filter: brightness(1.08); }
   .ip-stepnav a.prev { color: var(--ip-idea); background: #fff; }
-  .ip-stepnav a.prev:hover { border-color: var(--ip-idea); }
-  .ip-stepnav span.off { color: var(--ip-sub); opacity: .55; }
-  @media (max-width: 720px) { .ip { padding: 16px; } .ip h3 { font-size: 19px; } .ip-pair { grid-template-columns: 1fr; } }
+  .ip-stepnav a.prev:hover { border-color: var(--ip-idea); background: var(--ip-idea-soft); }
+  .ip-stepnav span.off { color: var(--ip-sub); opacity: .55; padding: 0 22px; }
+  .ip-views { margin: 0 0 18px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .ip-views a { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; text-decoration: none; color: var(--ip-idea);
+    background: rgba(31,111,92,.09); border: 1px solid rgba(31,111,92,.22); }
+  .ip-views a:hover { background: rgba(31,111,92,.16); border-color: rgba(31,111,92,.4); }
+  .ip-views a::after { content: "→"; font-weight: 500; }
+  @media (max-width: 720px) {
+    .ip { padding: 16px; }
+    .ip h3 { font-size: 19px; }
+    .ip-pair { grid-template-columns: 1fr; }
+    .ip-stepnav { gap: 10px; }
+    .ip-stepnav a, .ip-stepnav span.off { flex: 1 1 100%; padding: 0 18px; }
+  }
 `
 
 /** Direction slugs are file names; readers want the sentence on the cover. */
@@ -562,10 +586,17 @@ function formationBlock(entry) {
   ]
   const nav = tabs.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')
   const kicker = (n) => `<p class="ip-kicker">第 ${n} 步，共 5 步</p>`
+  // `prev` names the stage the reader came from, not the stage they are on: a
+  // link to the current hash is a button that does nothing, which is what the
+  // first version shipped.
   const stepNav = (prev, next) => '<p class="ip-stepnav">' +
     (prev ? `<a class="prev" href="#${prev[0]}">← 上一步：${prev[1]}</a>` : '<span class="off">← 这是第一步</span>') +
     (next ? `<a class="next" href="#${next[0]}">下一步：${next[1]} →</a>` : '<a class="next" href="#ip-top">回到开头 ↑</a>') +
     '</p>'
+  // The two full-page views the demo's cards offer, repeated beside the stage
+  // that summarises them so the reader does not have to scroll back to the header.
+  const id = entry?.id ?? ''
+  const views = `<p class="ip-views"><a href="/dsh-loom/research/insights/${esc(id)}/card">完整创意卡片</a><a href="/dsh-loom/research/insights/${esc(id)}/tech">技术概要</a></p>`
 
   const terms = (formation.terms ?? [])
     .map(([term, meaning]) => `<div><b>${esc(term)}</b></div><div>${esc(meaning)}</div>`)
@@ -612,7 +643,7 @@ function formationBlock(entry) {
         <h4>${esc(name)}</h4>
         <p>${esc(how)}</p>
         ${why ? `<p class="why"><strong>这能说明什么</strong> ${esc(why)}</p>` : ''}
-        ${run ? runDetail(run) : ''}
+        ${run ? runDetail(run) : planNote({ name, how, why })}
       </section>`
     })
     .join('')
@@ -642,7 +673,7 @@ function formationBlock(entry) {
       <p class="ip-teach">阅读洞察，并追溯到来源论文。每条观察只贡献一部分；一条洞察是可能的原料，不是新想法可行的证明。</p>
       ${insights || '<p class="empty">没有借来的判断。</p>'}
       ${formation.connection ? `<div class="ip-bridge"><p class="ip-eyebrow">把这些观察结合起来</p>${esc(formation.connection)}</div>` : ''}
-      ${stepNav(['ip-s2', '洞察'], ['ip-s3', '新颖性核查'])}
+      ${stepNav(['ip-s1', '问题'], ['ip-s3', '新颖性核查'])}
     </section>
 
     <section class="ip-stage" id="ip-s3">
@@ -658,24 +689,26 @@ function formationBlock(entry) {
       ${nearest.length && nearest[0].overlap < 0.15 ? `<p class="ip-note">注意：最近的一条也只有 ${(nearest[0].overlap * 100).toFixed(0)}% 重合，这不是近邻——它只说明库里没有可比对象，不说明这条是新的。</p>` : ''}
       ${foreign ? `<p class="ip-eyebrow">账本里最接近这条主张的其他句子</p>${foreign}` : ''}
       <p class="ip-note">这里记录的是提案如何被收窄，并不能证明剩下的想法是新颖的，也不能证明它会成功。</p>
-      ${stepNav(['ip-s3', '新颖性核查'], ['ip-s4', '创意卡片'])}
+      ${stepNav(['ip-s2', '洞察'], ['ip-s4', '创意卡片'])}
     </section>
 
     <section class="ip-stage" id="ip-s4">
       ${kicker(4)}
       <h3>写出具体的想法</h3>
       <p class="ip-teach">把修改后的主张变成明确的步骤：说清楚改变了什么、为什么这个改变可能有帮助，以及什么结果会说明这个想法是错的。</p>
+      ${views}
       <ol class="ip-recipe">${recipe}</ol>
       <div class="ip-contrib"><p class="ip-eyebrow">这篇论文需要做出的贡献</p>${esc(formation.claim)}</div>
       ${formation.critique ? `<div class="ip-critique"><p class="ip-eyebrow">这个想法最可能错在哪</p>${esc(formation.critique)}</div>` : ''}
       ${derivationSteps(entry)}
-      ${stepNav(['ip-s4', '创意卡片'], ['ip-s5', '研究蓝图'])}
+      ${stepNav(['ip-s3', '新颖性核查'], ['ip-s5', '研究蓝图'])}
     </section>
 
     <section class="ip-stage" id="ip-s5">
       ${kicker(5)}
       <h3>规划如何检验</h3>
       <p class="ip-teach">把创意卡片展开为研究计划：选择能把这个解释与更简单的替代解释区分开的对比。这些是拟议的检验，不是结果。</p>
+      ${views}
       <div class="ip-tests">${tests}</div>
       <div class="ip-pair">
         <div class="ok"><p class="ip-eyebrow">支持它的证据</p>${esc(formation.success)}</div>
@@ -697,6 +730,24 @@ function runChip(run) {
   const guarded = run.summary?.guarded
   const pct = (cell) => (cell?.rate == null ? '—' : `${Math.round(cell.rate * 100)}%`)
   return `<span class="chip ran">已跑 · 无加固 ${pct(injected)} → 有加固 ${pct(guarded)}</span>`
+}
+
+/**
+ * Why a test shows 未跑.
+ *
+ * A chip alone reads like "nothing happened here", which is not the same as
+ * "this machine cannot run it" or "the one script that exists only ran the
+ * injection pilot". The blueprint module already classifies the test by its
+ * words; this prints that classification instead of leaving the reader to guess.
+ */
+function planNote(test) {
+  const harness = harnessFor(test)
+  if (!harness) return '<p class="meta">这台机器上没有能跑它的装置：它需要人工判断，或者一个这里没有的实验环境。</p>'
+  // What the blueprint script itself would say: the corpus exists, but this
+  // machine has no annotators and no isolated runtime.
+  const missing = missingFor(test, { corpus: true, human: false, sandbox: false })
+  if (missing.length) return `<p class="meta">跑不了：缺 ${esc(missing.join('、'))}。</p>`
+  return `<p class="meta">还没跑。它归属 ${esc(harness.id)} 装置，需要 ${esc(harness.needs.join('、'))}；当前脚本只执行过注入试点。</p>`
 }
 
 /** What the run measured, in numbers, plus what it cannot support. */
