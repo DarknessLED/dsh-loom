@@ -55,7 +55,15 @@ export function missingFor(test, available = {}) {
   const text = `${test?.how ?? ''} ${test?.why ?? ''}`
   const missing = []
   if (/语料|样本|corpus|dataset|题集/.test(text) && !available.corpus) missing.push('一份固定的语料或题集')
-  if (/人工|标注|评审|annotat/i.test(text) && !available.human) missing.push('人工标注')
+  // A benchmark slice needs a frozen eval, which is not the research corpus: a
+  // library of papers cannot score a candidate. Kept separate so "we have
+  // research/out" never pretends to be "we have an evaluation set".
+  if (/冻结|评测集|基准|benchmark|编码任务|查询集|\beval\b/i.test(text) && !available.evalSet) {
+    missing.push('一份冻结的评测集')
+  }
+  if (/人工|标注|评审|审阅|专家|人类判断|annotat/i.test(text) && !available.human) {
+    missing.push('人工标注或独立审阅')
+  }
   if (/沙箱|sandbox|容器|container/i.test(text) && !available.sandbox) missing.push('隔离的运行环境')
   return missing
 }

@@ -35,7 +35,9 @@ test('a test is routed to a harness by its words, and an unroutable one says so'
 })
 
 test('a missing prerequisite is named, not assumed away', () => {
-  assert.deepEqual(missingFor({ how: '请两位评审标注' }, { human: false }), ['人工标注'])
+  assert.deepEqual(missingFor({ how: '请两位评审标注' }, { human: false }), ['人工标注或独立审阅'])
+  assert.deepEqual(missingFor({ how: '让两名非专家审阅者复核' }, { human: false }), ['人工标注或独立审阅'])
+  assert.deepEqual(missingFor({ how: '在冻结基准上复测' }, { evalSet: false }), ['一份冻结的评测集'])
   assert.deepEqual(missingFor({ how: '在沙箱里跑' }, { sandbox: true }), [])
 })
 
@@ -48,7 +50,7 @@ test('the plan never calls a test run when it was not run', () => {
 
   const blocked = planBlueprint(
     { id: 'x', formation: { tests: [['沙箱对照', '在沙箱里跑同一批评测集', '说明隔离是否成立']] } },
-    { available: { sandbox: false } },
+    { available: { sandbox: false, evalSet: true } },
   )
   assert.equal(blocked[0].status, 'blocked')
   assert.deepEqual(blocked[0].missing, ['隔离的运行环境'])

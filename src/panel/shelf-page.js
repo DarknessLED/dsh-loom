@@ -746,7 +746,7 @@ function planNote(test) {
   if (!harness) return '<p class="meta">这台机器上没有能跑它的装置：它需要人工判断，或者一个这里没有的实验环境。</p>'
   // What the blueprint script itself would say: the corpus exists, but this
   // machine has no annotators and no isolated runtime.
-  const missing = missingFor(test, { corpus: true, human: false, sandbox: false })
+  const missing = missingFor(test, { corpus: true, evalSet: false, human: false, sandbox: false })
   if (missing.length) return `<p class="meta">跑不了：缺 ${esc(missing.join('、'))}。</p>`
   return `<p class="meta">还没跑。它归属 ${esc(harness.id)} 装置，需要 ${esc(harness.needs.join('、'))}；当前脚本只执行过注入试点。</p>`
 }

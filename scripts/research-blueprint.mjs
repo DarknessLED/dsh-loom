@@ -59,6 +59,10 @@ const writeRuns = (store) => {
 /** What this machine has, as far as a blueprint is concerned. */
 const available = () => ({
   corpus: existsSync(join(ROOT, 'research', 'out')),
+  // No frozen evaluation set is mounted in this repository: the research
+  // library is not a scoring harness. Saying so keeps a benchmark slice
+  // `blocked` instead of `not-run`.
+  evalSet: false,
   human: false,
   sandbox: false,
   model: true,
