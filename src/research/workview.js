@@ -43,7 +43,7 @@ function figureMarkdown(figure) {
  * that opens with machine text and mentions its provenance in a footnote is
  * exactly the failure mode this module exists to avoid.
  */
-export function renderWorkMarkdown(record, { similar = [], reading = null } = {}) {
+export function renderWorkMarkdown(record, { similar = [], reading = null, insights = [] } = {}) {
   const work = record && typeof record === 'object' ? record : {}
   const lines = []
   const title = clean(work.title) || work.id || 'untitled work'
@@ -109,6 +109,20 @@ export function renderWorkMarkdown(record, { similar = [], reading = null } = {}
     }
   } else {
     lines.push('*还没有人写这一段。* 这一段要回答的是“它为什么有效、它和别的工作是什么关系”，这两件都不是抽取能得到的。', '')
+  }
+  // What the ledger says this work is part of. The work page used to end at
+  // "nearly the same vocabulary": a reader could see eleven similar papers and
+  // never learn that their sentences had already been grouped into a claim
+  // about the field. Each line links to the entry so the claim, not the paper,
+  // is the thing being followed.
+  const grouped = Array.isArray(insights) ? insights.filter((e) => e && typeof e.id === 'string') : []
+  if (grouped.length) {
+    lines.push('**What it is part of**', '')
+    for (const entry of grouped) {
+      const papers = Number.isFinite(entry.paperCount) ? ` · ${entry.paperCount} papers` : ''
+      lines.push(`- [${clean(entry.statement) || entry.id}](/dsh-loom/research/insights/${entry.id}) — ${entry.kind}${papers}`)
+    }
+    lines.push('')
   }
   const near = Array.isArray(similar) ? similar : []
   if (near.length) {

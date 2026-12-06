@@ -51,3 +51,4 @@ research/plans-pareto/
 # Python bytecode left behind by the bench scripts.
 __pycache__/
 *.pyc
+research/out/packs/

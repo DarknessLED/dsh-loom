@@ -585,6 +585,15 @@ const standing = [
   // The chip and the tooltip read the payload, not the read state; and no
   // surface still promises the transport that was removed.
   'tests/self59/a-chip-reads-the-payload.test.mjs',
+
+  // The library's entries are claims, merged: a page names the papers it rests on
+  // and the quotation under its statement, so a reader can walk back to bytes.
+  'tests/self60/claims-become-entries.test.mjs',
+  // An insight that does not quote a verified claim is not an insight.
+  'tests/self60/an-insight-must-cite-a-claim.test.mjs',
+  'tests/self60/the-shelf-can-be-searched.test.mjs',
+  // A shelf only a script can open is a database with a web server in front.
+  'tests/self60/the-shelf-has-pages.test.mjs',
   'tests/self/lessons-preview.test.mjs',
   'tests/self/quiet-hours.test.mjs',
   'tests/self/report-lessons.test.mjs',

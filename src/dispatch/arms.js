@@ -211,7 +211,11 @@ export function armInvocation({ kind, paths, model, prompt, key = 'magpie', effo
   if (kind === 'cc') {
     return {
       command: paths.binary,
-      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', chosen, ...(ccEffort ? ['--effort', ccEffort] : []), '--output-format', 'json', text],
+      // `-p` with no value reads the prompt from stdin. Passing a 32 KB brief as
+      // argv fails with `spawn ENAMETOOLONG` on Windows, and a research pack is
+      // exactly that size.
+      args: ['-p', '--permission-mode', 'bypassPermissions', '--model', chosen, ...(ccEffort ? ['--effort', ccEffort] : []), '--output-format', 'json'],
+      stdin: true,
       env: { ANTHROPIC_BASE_URL: paths.baseUrl, ANTHROPIC_AUTH_TOKEN: key },
       parse: wholeJson(['result', 'response', 'text']),
     }
@@ -231,8 +235,11 @@ export function armInvocation({ kind, paths, model, prompt, key = 'magpie', effo
         ...(codexEffort ? ['-c', `model_reasoning_effort=${codexEffort}`] : []),
         '--sandbox', 'danger-full-access',
         '--skip-git-repo-check',
-        text,
+        // `-` reads the task from stdin; a long brief in argv hits the same
+        // Windows command-line ceiling as cc.
+        '-',
       ],
+      stdin: true,
       env: { MAGPIE_GATEWAY_KEY: key },
       parse: plainText,
     }
@@ -283,6 +290,7 @@ export async function runViaCli({
   }
   const key = magpieKey({ home, env })
   const plan = armInvocation({ kind: route.kind, paths: route.paths, model, prompt, key, effort })
+  const text = String(prompt ?? '')
   if (!plan) {
     return { ok: false, reply: null, error: `no argv for ${arm}`, wallMs: 0, timedOut: false }
   }
@@ -303,11 +311,22 @@ export async function runViaCli({
         cwd,
         windowsHide: true,
         env: { ...process.env, ...plan.env, PYTHONIOENCODING: 'utf-8' },
-        stdio: ['ignore', 'pipe', 'pipe'],
+        // A prompt is written to stdin when the argv form has a length ceiling
+        // (cc, codex); the other arms keep `ignore`, because Gemini CLI dies
+        // with EBADF when it inherits a pipe it never reads.
+        stdio: [plan.stdin === true ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       })
     } catch (err) {
       done({ ok: false, reply: null, error: `could not start ${arm}: ${err?.message ?? err}`, wallMs: 0, timedOut: false })
       return
+    }
+    if (plan.stdin === true && child.stdin) {
+      try {
+        child.stdin.on('error', () => {})
+        child.stdin.end(text)
+      } catch {
+        /* the run will report the failure through close */
+      }
     }
     let stdout = ''
     let stderr = ''

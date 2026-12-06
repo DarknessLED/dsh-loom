@@ -31,6 +31,9 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { renderWorkMarkdown } from '../research/workview.js'
+import { localLibrary, searchLocal } from '../research/local-index.js'
+import { renderEntryMarkdown } from '../research/insights.js'
+import { renderDirectionPage, renderEntryPage, renderIndexPage, renderSearchPage } from './shelf-page.js'
 
 /** The one path this route owns; everything below it is the same shelf. */
 export const RESEARCH_PATH = '/dsh-loom/research'
@@ -255,6 +258,7 @@ export function loadDirection(options = {}) {
     built: typeof lib.built === 'string' ? lib.built : null,
     clusters: ordered,
     works,
+    insights: loadInsights(root, { slug }),
   }
 }
 
@@ -279,11 +283,86 @@ export function loadWork(options = {}) {
     similar,
     // The person's view is the same function that writes the Markdown file, so
     // the panel and the file cannot disagree about what the page says.
-    markdown: renderWorkMarkdown(record, { similar, reading }),
+    markdown: renderWorkMarkdown(record, { similar, reading, insights: loadInsights(root, { workId: id }) }),
+    insights: loadInsights(root, { workId: id }),
+  }
+}
+
+/** The clustered entries, filtered to the ones a direction or a work appears in. */
+export function loadInsights(root, { slug = null, workId = null } = {}) {
+  const parsed = readJson(join(root, 'research', 'out', 'insights.json'))
+  const all = Array.isArray(parsed?.entries) ? parsed.entries : []
+  const rows = all.filter((entry) => {
+    if (slug && entry?.direction !== slug) return false
+    if (workId && !(entry?.members ?? []).some((m) => m?.id && m.arxivId === workId)) return false
+    return true
+  })
+  return rows.map((entry) => ({
+    id: entry.id,
+    kind: entry.kind,
+    statement: entry.statement,
+    paperCount: entry.paperCount,
+    members: (entry.members ?? []).length,
+    tensions: (entry.tensions ?? []).length,
+  }))
+}
+
+/** One entry page, as Markdown, so a reader lands on something they can cite. */
+export function loadEntry(root, id) {
+  const parsed = readJson(join(root, 'research', 'out', 'insights.json'))
+  const entry = (Array.isArray(parsed?.entries) ? parsed.entries : []).find((e) => e?.id === id)
+  if (!entry) return null
+  return { id, direction: entry.direction ?? null, markdown: renderEntryMarkdown(entry) }
+}
+
+/**
+ * Search across every direction by the same IDF ranking the loop uses.
+ *
+ * The panel had no search at all: a reader who had a question in words had to
+ * guess which of ten directions contained the answer. This is the same
+ * `searchLocal` the reading leg calls, so a query typed here and a query the
+ * loop asks rank the corpus the same way.
+ */
+export function searchShelf(root, query, { maxResults = 20 } = {}) {
+  const q = String(query ?? '').trim()
+  if (!q) return { query: q, results: [] }
+  const library = localLibrary(root)
+  const hits = searchLocal(library, q, { maxResults })
+  const byId = new Map(library.map((w) => [`${w.slug}/${w.id}`, w]))
+  return {
+    query: q,
+    results: hits.map((hit) => {
+      const handle = String(hit.url ?? '').replace(/^work:/, '')
+      const work = byId.get(handle)
+      return {
+        slug: work?.slug ?? handle.split('/')[0] ?? '',
+        id: work?.id ?? handle.split('/')[1] ?? '',
+        title: hit.title,
+        year: hit.year ?? null,
+        snippet: hit.snippet,
+        score: hit.score,
+      }
+    }),
   }
 }
 
 // --- the route -----------------------------------------------------------
+
+function wantsHtml(req) {
+  const accept = String(req?.headers?.accept ?? '')
+  // A browser sends `text/html`; a script asks for JSON or says nothing. The
+  // same path answering both is what keeps the route's contract and the page a
+  // person uses from drifting apart.
+  return /text\/html/i.test(accept)
+}
+
+function html(status, markup) {
+  return {
+    status,
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+    body: markup,
+  }
+}
 
 function reply(status, body, headers = {}) {
   return {
@@ -302,6 +381,17 @@ function requestPath(req) {
 }
 
 /** Split `/dsh-loom/research/a/b` into `['a','b']`, or null when off-route. */
+function queryOf(req) {
+  const raw = typeof req?.url === 'string' ? req.url : ''
+  const at = raw.indexOf('?')
+  if (at < 0) return ''
+  try {
+    return new URLSearchParams(raw.slice(at + 1)).get('q')?.trim() ?? ''
+  } catch {
+    return ''
+  }
+}
+
 function segments(path) {
   if (path !== RESEARCH_PATH && !path.startsWith(`${RESEARCH_PATH}/`)) return null
   const rest = path.slice(RESEARCH_PATH.length).replace(/^\/+/, '')
@@ -331,12 +421,27 @@ export function routeResearch(options, req) {
   }
   const parts = segments(requestPath(req))
   if (!parts) return reply(404, { error: 'not found' })
-  if (parts.length === 0) return reply(200, loadIndex(options))
+  if (parts.length === 0) {
+    const query = queryOf(req)
+    if (query) {
+      const found = searchShelf(rootOf(options), query)
+      return wantsHtml(req) ? html(200, renderSearchPage(found)) : reply(200, found)
+    }
+    const index = loadIndex(options)
+    return wantsHtml(req) ? html(200, renderIndexPage(index, loadInsights(rootOf(options)))) : reply(200, index)
+  }
   if (parts.length === 1) {
     const direction = loadDirection({ ...options, slug: parts[0] })
-    return direction ? reply(200, direction) : reply(404, { error: 'not found' })
+    if (!direction) return reply(404, { error: 'not found' })
+    return wantsHtml(req) ? html(200, renderDirectionPage(direction)) : reply(200, direction)
   }
   if (parts.length === 2) {
+    // `insights/<id>` is an entry page, not a direction with a work.
+    if (parts[0] === 'insights') {
+      const entry = loadEntry(rootOf(options), parts[1])
+      if (!entry) return reply(404, { error: 'not found' })
+      return wantsHtml(req) ? html(200, renderEntryPage(entry)) : reply(200, entry)
+    }
     const work = loadWork({ ...options, slug: parts[0], id: parts[1] })
     return work ? reply(200, work) : reply(404, { error: 'not found' })
   }

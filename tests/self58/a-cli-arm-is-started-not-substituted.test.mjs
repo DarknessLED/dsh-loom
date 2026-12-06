@@ -102,9 +102,12 @@ ok('the CLI table holds the harnesses this loop still starts')
   assert.ok(call.args.includes('model_providers.magpie.name=magpie'), 'and named -- omitting this is a startup failure')
   assert.ok(call.args.includes('model_providers.magpie.base_url=http://127.0.0.1:3425/v1'))
   assert.ok(call.args.includes('--skip-git-repo-check'))
-  assert.equal(call.args.at(-1), 'reply with exactly: CLI-OK', 'the brief is the last argument')
+  // The brief goes in on stdin, not in argv: a 30 KB prompt is longer than the
+  // Windows command line, and the failure is `spawn ENAMETOOLONG` — no CLI starts
+  // at all. `-` is how codex is told to read the prompt from stdin.
+  assert.equal(call.args.at(-1), '-', 'the brief is piped, and `-` is the prompt')
   assert.equal(call.options.env.MAGPIE_GATEWAY_KEY, 'magpie', 'the key travels in the environment')
-  assert.deepEqual(call.options.stdio, ['ignore', 'pipe', 'pipe'], 'inheriting stdin makes it die with EBADF')
+  assert.deepEqual(call.options.stdio, ['pipe', 'pipe', 'pipe'], 'stdin is written, not inherited')
   ok('the codex argv selects and names its provider, points it at the gateway and ends with the brief')
 }
 
