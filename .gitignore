@@ -52,3 +52,5 @@ research/plans-pareto/
 __pycache__/
 *.pyc
 research/out/packs/
+# One page per entry is a view of insights.json; the gloss is the input.
+research/out/insights/*.md
