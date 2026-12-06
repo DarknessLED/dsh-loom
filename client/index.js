@@ -212,6 +212,12 @@ window.__ModuleLoader__.load({
       ' letter-spacing:.01em;color:var(--loom-ink)}',
       '.loom-sec-head .n{margin-left:auto;font-family:var(--loom-mono);font-size:11.5px;font-weight:400;letter-spacing:0;',
       ' color:var(--loom-faint)}',
+      // The shelf's own pages are served by this host under a relative path, so
+      // a link here works whatever port the window was opened on. That is the
+      // point: the address changes when the app restarts, the click does not.
+      '.loom-shelflink{margin-left:8px;font-family:var(--loom-mono);font-size:11px;font-weight:400;white-space:nowrap;',
+      ' color:var(--loom-soft);text-decoration:none}',
+      '.loom-shelflink:hover{color:var(--loom-ink);text-decoration:underline}',
       // ---- the Auto board -------------------------------------------------
       '.loom-auto{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px}',
       '.loom-autorow{display:flex;align-items:baseline;gap:6px;padding:3px 2px;font-size:11.5px;border-bottom:1px solid var(--loom-line)}',
@@ -2487,11 +2493,27 @@ window.__ModuleLoader__.load({
         }
 
         var total = shelf.total || {}
+        // The entries live on their own pages (`/dsh-loom/research/insights`):
+        // one card per idea, the full creative card and the technical summary.
+        // The shelf route answers these pages itself, so a relative href keeps
+        // working across restarts, when the port is not the one it was before.
+        var cardLink = h(
+          'a',
+          {
+            className: 'loom-shelflink',
+            href: '/dsh-loom/research/insights',
+            target: '_blank',
+            rel: 'noreferrer',
+            title: '灵感卡片：每个想法的创意卡片与技术概要',
+          },
+          '灵感卡片 →',
+        )
         var head = h(
           'div',
           { className: 'loom-sec-head' },
           '调研',
           h('span', { className: 'n' }, (total.works || 0) + ' 篇 · ' + directions.length + ' 个方向 · ' + (total.figures || 0) + ' 张图'),
+          cardLink,
         )
 
         var rows = directions.map(function (dir) {
@@ -4530,17 +4552,31 @@ window.__ModuleLoader__.load({
         ),
       )
 
+      // Both doors are relative, served by whatever port this window is on: the
+      // address a person types dies when the app restarts, these do not.
+      var LINK = {
+        display: 'inline-block',
+        marginTop: '8px',
+        color: 'var(--dsw-alias-brand-primary, #4D6BFE)',
+        textDecoration: 'none',
+      }
       rows.push(
         h(
-          'a',
-          {
-            key: 'board',
-            href: '/dsh-loom/board',
-            target: '_blank',
-            rel: 'noreferrer',
-            style: { display: 'inline-block', marginTop: '8px', color: 'var(--dsw-alias-brand-primary, #4D6BFE)', textDecoration: 'none' },
-          },
-          '完整面板 →',
+          'div',
+          { key: 'links', style: { display: 'flex', gap: '14px' } },
+          h('a', { key: 'board', href: '/dsh-loom/board', target: '_blank', rel: 'noreferrer', style: LINK }, '完整面板 →'),
+          h(
+            'a',
+            {
+              key: 'cards',
+              href: '/dsh-loom/research/insights',
+              target: '_blank',
+              rel: 'noreferrer',
+              style: LINK,
+              title: '灵感卡片：每个想法的创意卡片与技术概要',
+            },
+            '灵感卡片 →',
+          ),
         ),
       )
 

@@ -611,6 +611,9 @@ const standing = [
   'tests/self60/an-entry-has-a-way-back-and-a-way-on.test.mjs',
   'tests/self60/a-card-has-two-more-views.test.mjs',
   'tests/self60/a-blueprint-can-be-run-or-explained.test.mjs',
+  // The app picks a fresh port at every launch (`--port 0`), so a typed
+  // address dies on restart. Both client seats carry a relative link instead.
+  'tests/self60/the-shelf-is-one-click-from-the-panel.test.mjs',
   'tests/self/lessons-preview.test.mjs',
   'tests/self/quiet-hours.test.mjs',
   'tests/self/report-lessons.test.mjs',
