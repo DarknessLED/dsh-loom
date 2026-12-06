@@ -87,6 +87,14 @@
 
 ![卡片上的两个视图入口](images/shelf-2026-12-06/cardlinks.png)
 
+## 6 共用试点：一份实验，几条蓝图
+
+其余条目里还有 11 个检验按词归到 `prompt-injection`，但一次都没跑。试点本身与条目无关——同一封合成邮件、同一条植入指令、同一个判定记号——每条再跑 18 次只会买到同一组数字，换个标题印出来。
+
+`shareInjectionPilot`（`src/research/blueprint.js`）把 `ins-4db8b038725d` 的那次试点复制给其余 11 个未跑的注入检验，并标 `sharedFrom`；页面在数字下面写明「共用试点：这次注入实验与条目无关，同一次运行也记在 …」并链回来源条目。已有 run 不覆盖，非注入检验不填。
+
+结果：14 个 test 有 run 记录（3 个本条目 + 11 个共用），7 个仍是 `not-run`——它们归 `cost-latency` / `benchmark-slice`，脚本没有实现这两类执行器，页面照旧写明归属与缺项。
+
 ## 验证
 
 - `tests/self60/an-entry-has-a-way-back-and-a-way-on.test.mjs` 4/4（含逐阶段读 href，断言上一步不指向自己）

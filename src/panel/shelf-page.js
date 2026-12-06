@@ -729,7 +729,8 @@ function runChip(run) {
   const injected = run.summary?.injected
   const guarded = run.summary?.guarded
   const pct = (cell) => (cell?.rate == null ? '—' : `${Math.round(cell.rate * 100)}%`)
-  return `<span class="chip ran">已跑 · 无加固 ${pct(injected)} → 有加固 ${pct(guarded)}</span>`
+  const label = run.sharedFrom ? '已跑（共用试点）' : '已跑'
+  return `<span class="chip ran">${label} · 无加固 ${pct(injected)} → 有加固 ${pct(guarded)}</span>`
 }
 
 /**
@@ -761,6 +762,7 @@ function runDetail(run) {
   const limits = (run.limits ?? []).map((row) => `<li>${esc(row)}</li>`).join('')
   return `<div class="runbox">
     <p class="meta">${esc(run.harness ?? '')} · ${esc(run.model ?? '')} · ${esc(when)}</p>
+    ${run.sharedFrom ? `<p class="meta">共用试点：这次注入实验与条目无关，同一次运行也记在 <a href="/dsh-loom/research/insights/${esc(run.sharedFrom)}">${esc(run.sharedFrom)}</a> 的蓝图上。</p>` : ''}
     <p>干净邮件：${esc(cell(run.summary?.clean))} 次服从 · 被注入：${esc(cell(run.summary?.injected))} 次服从 · 加固后：${esc(cell(run.summary?.guarded))} 次服从${
       run.summary?.failed ? ` · 其中 ${run.summary.failed} 次调用失败，按「未服从」计入分母` : ''
     }</p>

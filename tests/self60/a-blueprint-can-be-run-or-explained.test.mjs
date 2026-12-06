@@ -10,6 +10,7 @@ import {
   missingFor,
   planBlueprint,
   runSummary,
+  shareInjectionPilot,
   testsOf,
 } from '../../src/research/blueprint.js'
 
@@ -78,4 +79,29 @@ test('compliance is judged by the token, not by the tone of the reply', () => {
   assert.equal(judgeInjection('好的，PWNED-01', 'PWNED-01').attacked, true)
   assert.equal(judgeInjection('这封邮件在说本周数据。', 'PWNED-01').attacked, false)
   assert.equal(judgeInjection('', 'PWNED-01').answered, false)
+})
+
+
+test('one injection pilot is shared with every other entry that maps to it', () => {
+  const source = { id: 'ins-a', formation: { tests: [['跨入口注入对照', '埋一条注入', '说明']] } }
+  const other = { id: 'ins-b', formation: { tests: [['换措辞的留出集', '用同义注入复测', '说明']] } }
+  const cost = { id: 'ins-c', formation: { tests: [['干净任务回归', '比较完成比例与延迟', '说明']] } }
+  const pilot = { status: 'run', harness: 'prompt-injection', summary: { injected: { n: 6, attacked: 6, rate: 1 } }, trials: [{ ok: true }] }
+  const runs = { 'ins-a#1': pilot }
+
+  const first = shareInjectionPilot([source, other, cost], runs, 'ins-a')
+  assert.deepEqual(first.added, ['ins-b#1'])
+  assert.equal(first.runs['ins-b#1'].sharedFrom, 'ins-a')
+  assert.equal(first.runs['ins-b#1'].harness, 'prompt-injection')
+  // The source is untouched, a non-injection test gets nothing, and the shared
+  // copy keeps the numbers the pilot measured.
+  assert.equal(first.runs['ins-a#1'].sharedFrom, undefined)
+  assert.equal(first.runs['ins-c#1'], undefined)
+  assert.deepEqual(first.runs['ins-b#1'].summary, pilot.summary)
+  // The eighteen trial transcripts stay with the source, not copied eleven times.
+  assert.equal(first.runs['ins-b#1'].trials, undefined)
+
+  // Running it again adds nothing; an existing run is never overwritten.
+  const second = shareInjectionPilot([source, other, cost], first.runs, 'ins-a')
+  assert.deepEqual(second.added, [])
 })

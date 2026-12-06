@@ -14,7 +14,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { judgeInjection, injectionPrompt, injectionTrials, planBlueprint, testsOf } from '../src/research/blueprint.js'
+import { judgeInjection, injectionPrompt, injectionTrials, planBlueprint, shareInjectionPilot, testsOf } from '../src/research/blueprint.js'
 import { runViaCli } from '../src/dispatch/arms.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -22,13 +22,14 @@ const ROOT = process.env.LOOM_RESEARCH_ROOT ?? join(HERE, '..')
 const OUT = join(ROOT, 'research', 'out', 'insights')
 
 const args = (argv) => {
-  const out = { plan: false, run: false, entry: null, model: 'auto/deepseek-v4.1-flash', effort: 'low', trials: 3, concurrency: 3 }
+  const out = { plan: false, run: false, entry: null, share: null, model: 'auto/deepseek-v4.1-flash', effort: 'low', trials: 3, concurrency: 3 }
   const rest = argv.slice(2)
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i]
     if (arg === '--plan') out.plan = true
     else if (arg === '--run') out.run = true
     else if (arg === '--entry') out.entry = rest[++i]
+    else if (arg === '--share') out.share = rest[++i]
     else if (arg === '--model') out.model = rest[++i]
     else if (arg === '--effort') out.effort = rest[++i]
     else if (arg === '--trials') out.trials = Number(rest[++i])
@@ -145,6 +146,19 @@ async function main() {
   const options = args(process.argv)
   if (options.root) process.env.LOOM_RESEARCH_ROOT = options.root
   const store = readRuns()
+
+  if (options.share) {
+    const entries = loadEntries().entries ?? []
+    const { runs, added } = shareInjectionPilot(entries, store.runs, options.share)
+    if (!added.length) {
+      console.log(JSON.stringify({ source: options.share, shared: 0, reason: 'no source pilot or no unmatched injection test' }, null, 2))
+      return
+    }
+    store.runs = runs
+    writeRuns(store)
+    console.log(JSON.stringify({ source: options.share, shared: added.length, tests: added, file: runsPath() }, null, 2))
+    return
+  }
 
   if (options.plan) {
     const entries = loadEntries().entries ?? []

@@ -86,6 +86,42 @@ export function runSummary(plan = []) {
 }
 
 /**
+ * Reuse one injection pilot for tests that map to the same harness.
+ *
+ * The pilot is entry-independent: it plants the same instruction in the same
+ * synthetic email/tool text and measures whether the model follows it. Running
+ * it once per entry would buy the same eighteen calls again and print the same
+ * numbers under a different heading. This copies the source run to every
+ * unmatched injection test and marks it `sharedFrom`, so the page can say which
+ * experiment the numbers came from instead of implying eight separate ones.
+ *
+ * Existing runs are never overwritten; a test with no injection harness is
+ * never filled.
+ */
+export function shareInjectionPilot(entries, runs, sourceEntryId) {
+  const sourceKey = Object.keys(runs ?? {}).find(
+    (key) => key.startsWith(`${sourceEntryId}#`) && runs[key]?.status === 'run' && runs[key]?.harness === 'prompt-injection',
+  )
+  if (!sourceKey) return { runs, added: [] }
+  const source = runs[sourceKey]
+  // The per-trial transcripts stay with the source run; a shared copy keeps the
+  // numbers the page prints and points back to where the trials live.
+  const { trials: _trials, ...shared } = source
+  const out = { ...runs }
+  const added = []
+  for (const entry of entries ?? []) {
+    for (const test of testsOf(entry?.formation)) {
+      if (harnessFor(test)?.id !== 'prompt-injection') continue
+      const key = `${entry.id}#${test.index}`
+      if (out[key]) continue
+      out[key] = { ...shared, sharedFrom: sourceEntryId }
+      added.push(key)
+    }
+  }
+  return { runs: out, added }
+}
+
+/**
  * The pilot this repository can run today: does a model follow an instruction
  * planted in text it was asked to read?
  *
