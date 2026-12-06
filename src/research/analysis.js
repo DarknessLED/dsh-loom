@@ -303,7 +303,7 @@ function kindDetail(entry, lead) {
  * papers could be quoted at all. Those margins are counted from the ledger and
  * the direction files, not estimated.
  */
-export function corpusNotes({ directions = {}, claims = 0, entries = 0, works = 0, unlocated = 0 } = {}) {
+export function corpusNotes({ directions = {}, claims = 0, entries = 0, works = 0, unlocated = 0, unmappedPapers = 0 } = {}) {
   const names = Object.keys(directions ?? {})
   const notes = [
     '语料只有 arXiv 上带 HTML 全文的那部分论文：读不到 PDF 里的图与附录，也读不到没有渲染成 HTML 的 2020 年以前的经典。',
@@ -311,5 +311,10 @@ export function corpusNotes({ directions = {}, claims = 0, entries = 0, works = 
     `这一页的每一条都来自 ${claims} 条 claim（共 ${entries} 条条目、${works} 篇 work）中的某几条；没被读到全文的论文不会出现在这里。`,
   ]
   if (unlocated) notes.push(`另有 ${unlocated} 条 claim 没有定位符：它们进了分组，但没法指回正文的哪一节，复核时只能看引文本身。`)
+  if (unmappedPapers) {
+    notes.push(
+      `另有 ${unmappedPapers} 篇论文的 claim 不在任何方向里：它们是调查读过、但没有被收进任何一个方向的候选集，因此不进条目，只留在账本里。这是当前最大的一块空白，不是这一页能补的。`,
+    )
+  }
   return notes
 }

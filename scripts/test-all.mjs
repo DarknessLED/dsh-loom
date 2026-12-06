@@ -595,6 +595,10 @@ const standing = [
   // and the paragraphs that say so are computed, not written.
   'tests/self60/analysis-steps-say-what-was-counted.test.mjs',
   'tests/self60/an-entry-shows-how-it-was-derived.test.mjs',
+  // The formation is the page's reason to exist: what was assumed, what the literature
+  // already had, and what would show the entry wrong.
+  'tests/self60/a-formation-says-how-the-idea-formed.test.mjs',
+  'tests/self60/an-entry-opens-with-how-the-idea-formed.test.mjs',
   'tests/self60/the-shelf-can-be-searched.test.mjs',
   // A shelf only a script can open is a database with a web server in front.
   'tests/self60/the-shelf-has-pages.test.mjs',

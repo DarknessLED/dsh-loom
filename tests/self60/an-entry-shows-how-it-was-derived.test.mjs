@@ -50,8 +50,10 @@ const entry = {
 }
 
 test('the page walks through the derivation instead of asserting it', () => {
+  // The audit is no longer the page's headline — the formation is. The numbers stay,
+  // folded under the formation, and this test keeps them from quietly disappearing.
   const html = renderEntryPage(entry)
-  assert.ok(html.includes('这一步是怎么得出的'))
+  assert.ok(html.includes('这些数字是怎么算的'))
   assert.ok(html.includes('先有句子，才有条目'))
   assert.ok(html.includes('重合度最低的一对是 0.131'), 'the number has to survive to the page')
   assert.ok(html.includes('不经过模型'))

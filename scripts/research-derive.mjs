@@ -94,7 +94,10 @@ export function buildDerivation({ home = join(homedir(), '.dsh', 'loom'), root =
     // has to be read against.
     const pool = entry.direction ? claims.filter((claim) => claim.paper === entry.direction) : claims
     const scope = pool.length >= 8 ? pool : claims
-    const counter = counterEvidence(entry, scope, { threshold })
+    // Counters are searched across the whole ledger, not only this entry's direction: a
+    // contradiction that lives in another field is exactly the one a same-direction search
+    // would miss, and missing it is how a shelf turns into a hall of agreement.
+    const counter = counterEvidence(entry, claims, { threshold })
     out[entry.id] = {
       steps: deriveSteps(entry, { threshold, counter, pool: scope }),
       counter,
@@ -109,6 +112,7 @@ export function buildDerivation({ home = join(homedir(), '.dsh', 'loom'), root =
       unlocated,
       entries: entries.length,
       works: listSurveyWorks(root),
+      unmappedPapers: new Set(claims.filter((claim) => !claim.paper && claim.arxivId).map((claim) => claim.arxivId)).size,
       directions: Object.keys(directions).length,
       notes: corpusNotes({
         directions,
@@ -116,6 +120,7 @@ export function buildDerivation({ home = join(homedir(), '.dsh', 'loom'), root =
         entries: entries.length,
         works: listSurveyWorks(root),
         unlocated,
+        unmappedPapers: new Set(claims.filter((claim) => !claim.paper && claim.arxivId).map((claim) => claim.arxivId)).size,
       }),
     },
     entries: out,

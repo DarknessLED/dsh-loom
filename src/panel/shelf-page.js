@@ -182,7 +182,14 @@ function page(title, subtitle, body, active = '') {
     `<a class="nav${active === key ? ' on' : ''}" href="${href}">${label}</a>`
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · 调研库</title><style>${STYLE}</style></head>
+<title>${esc(title)} · 调研库</title><style>${STYLE}    .formation { display: grid; gap: 14px; margin: 18px 0 10px }
+    .step { border-left: 3px solid var(--loom-line, #e3e6ec); padding: 2px 0 2px 14px }
+    .step-label { font-weight: 650; font-size: 14px; margin-bottom: 4px }
+    .step-body { line-height: 1.75; font-size: 15px }
+    .step .meta { margin-top: 4px }
+    details.audit { margin: 22px 0 6px; border-top: 1px solid var(--loom-line, #e3e6ec); padding-top: 12px }
+    details.audit summary { cursor: pointer; color: var(--loom-muted, #6b7280); font-size: 13px }
+  </style></head>
 <body><header>
   <div class="bar">
     <a class="home" href="/dsh-loom/research">调研库<span class="dot">·</span><span class="lite">读过正文，才敢下结论</span></a>
@@ -290,7 +297,11 @@ export function renderEntryPage(entry) {
       // gets read, and the locator is what makes it checkable.
       const quote = cleanMath(m.quote ?? '')
       const sentence = cleanMath(m.sentence ?? m.text ?? '')
-      const same = quote && sentence && quote.startsWith(sentence.slice(0, 40))
+      // The widened sentence and the quotation are usually the same passage seen twice.
+      // Printing both is what made the page look like it stuttered; print the ledger's
+      // copy only when it says something the quotation does not.
+      const norm = (value) => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim()
+      const same = !quote || !sentence || norm(quote).includes(norm(sentence).slice(0, 60)) || norm(sentence).includes(norm(quote).slice(0, 60))
       return `<div class="row">
       <div class="meta">${m.arxivId ? `<a href="/dsh-loom/research/${esc(entry.direction ?? '')}/${esc(m.arxivId)}">arXiv:${esc(m.arxivId)}</a>` : '无 arXiv 号'}${
         m.locator ? ` · ${esc(m.locator)}` : ''
@@ -312,16 +323,50 @@ export function renderEntryPage(entry) {
       <p class="meta"><span class="tag ${esc(entry?.kind)}">${kindLabel(entry?.kind)}</span>
         <span class="tag dir">${esc(directionLabel(entry?.direction))}</span>
         ${entry?.paperCount ?? 0} 篇论文支持 · ${(entry?.members ?? []).length} 条引文</p>
-      ${entry?.mechanism ? `<h2>它凭哪句话成立</h2><blockquote>${esc(cleanMath(entry.mechanism))}</blockquote>` : ''}
+      ${formationBlock(entry)}
+      ${entry?.mechanism ? `<h2>它凭哪句话成立</h2><blockquote>${esc(clip(cleanMath(entry.mechanism), 260))}</blockquote>` : ''}
       <h2>支持它的引文</h2>
       ${members || '<p class="empty">没有成员。</p>'}
       ${entry?.quoteCredit ? `<p class="meta">译文由 ${esc(entry.quoteCredit)} 生成，只作阅读辅助；核对以英文原文为准。</p>` : ''}
       ${tensions ? `<h2>两篇论文在这里不一致</h2>${tensions}` : ''}
-      ${derivationSteps(entry)}
       ${derivationCounter(entry)}
+      ${derivationSteps(entry)}
       ${corpusBlock(entry)}
     </article>`
   return page(cleanMath(entry?.statement ?? '条目').slice(0, 60), `条目 · ${entry?.id ?? ''}`, body)
+}
+
+/**
+ * How the idea took shape, in the six movements a person would ask about.
+ *
+ * The difference from the audit below is the difference between "how did you group these
+ * sentences" and "why do you believe this". The audit defends the clustering; this
+ * defends the belief, and it can be argued with.
+ */
+function formationBlock(entry) {
+  const formation = entry?.formation
+  if (!formation) {
+    return `<h2>这个想法是怎么形成的</h2><p class="empty">这一条还没有形成记录：运行 scripts/research-form.mjs 生成。</p>`
+  }
+  const cited = String(formation.finding ?? '').replace(/\[(c-[a-z0-9]+)\]/g, '<code>$1</code>')
+  const blueprint = (formation.blueprint ?? []).map((step) => `<li>${esc(step)}</li>`).join('')
+  const rows = [
+    ['起点', formation.initial, '在读到下面这些证据之前，最朴素的做法'],
+    ['查过之后', cited, '文献里已经有什么，以及它推翻了起点的哪一部分'],
+    ['因此改成', formation.revision, '被证据修正之后，这条现在主张什么'],
+    ['靠什么接起来', formation.connection, '这些分散的句子凭什么能连成一个判断'],
+    ['它最可能错在哪', formation.critique, '一个具体的、能被实验推翻的弱点'],
+  ]
+    .filter(([, text]) => text)
+    .map(
+      ([label, text, note]) =>
+        `<div class="step"><div class="step-label">${esc(label)}</div><div class="step-body">${text}</div><div class="meta">${esc(note)}</div></div>`,
+    )
+    .join('')
+  return `<h2>这个想法是怎么形成的</h2>
+    <div class="formation">${rows}</div>
+    ${blueprint ? `<div class="step"><div class="step-label">怎么验证它</div><ol class="steps">${blueprint}</ol></div>` : ''}
+    <p class="meta">这段话由 ${esc(entry.formationBy || '外部模型')} 依据上面的证据写成；每一条「查过之后」都注明了账本编号，编号对应右侧引文。它没有引入任何未列出的论文——脚本会拒绝编号不在证据里的输出。</p>`
 }
 
 /** The derivation, as a numbered account instead of a paragraph of reassurance. */
@@ -335,8 +380,9 @@ function derivationSteps(entry) {
       (step, at) => `<li><strong>${esc(step.title)}</strong><div>${esc(step.detail)}</div></li>`,
     )
     .join('')
-  return `<h2>这一步是怎么得出的</h2><ol class="steps">${rows}</ol>
-    <p class="meta">以上每一步的数字都是从账本算出来的，不经过模型：换一份账本重跑，同样的数字会给出同样的条目。</p>`
+  return `<details class="audit"><summary>这些数字是怎么算的（聚类审计，不是形成过程）</summary>
+    <ol class="steps">${rows}</ol>
+    <p class="meta">以上每一步的数字都是从账本算出来的，不经过模型：换一份账本重跑，同样的数字会给出同样的条目。</p></details>`
 }
 
 /** Counter-evidence, including the record that there was none. */

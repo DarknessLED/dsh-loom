@@ -31,6 +31,9 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { renderWorkMarkdown } from '../research/workview.js'
+import { expandMember } from '../research/excerpt.js'
+import { homedir } from 'node:os'
+import fs from 'node:fs'
 import { localLibrary, searchLocal } from '../research/local-index.js'
 import { renderEntryMarkdown } from '../research/insights.js'
 import {
@@ -348,6 +351,44 @@ export function loadDerivation(root) {
  * `by` is kept so the page can say who wrote the translation: a sentence in a
  * person's words and a sentence in a model's words must not look the same.
  */
+/**
+ * The evidence hashes, read once per process.
+ *
+ * A claim stores the hash of the snapshot it was taken from; the snapshot is where the
+ * rest of the sentence still lives. Reading the index on every page load would be a
+ * disk hit per request for a file that never changes.
+ */
+let evidenceIndexCache = null
+function evidenceIndex() {
+  if (evidenceIndexCache) return evidenceIndexCache
+  const file = join(homedir(), '.dsh', 'loom', 'research', 'ledger', 'index.jsonl')
+  const map = new Map()
+  try {
+    for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+      if (!line.trim()) continue
+      try {
+        const record = JSON.parse(line)
+        if (record?.id && record?.hash) map.set(record.id, record.hash)
+      } catch {}
+    }
+  } catch {}
+  evidenceIndexCache = map
+  return map
+}
+
+/**
+ * How each entry's idea took shape, as written by `scripts/research-form.mjs`.
+ *
+ * Six fields in the order a person would ask them: what was assumed, what the literature
+ * already had, what that changed the assumption into, what holds the pieces together,
+ * where it is weakest, and what would test it.
+ */
+export function loadFormation(root) {
+  const parsed = readJson(join(root, 'research', 'out', 'insights', 'formation.json'))
+  if (!parsed || typeof parsed !== 'object') return { by: null, at: null, entries: {} }
+  return { by: typeof parsed.by === 'string' ? parsed.by : null, at: parsed.at ?? null, entries: parsed.entries ?? {} }
+}
+
 export function loadQuotes(root) {
   const parsed = readJson(join(root, 'research', 'out', 'insights', 'quotes.zh.json'))
   const quotes = parsed && typeof parsed.quotes === 'object' && parsed.quotes ? parsed.quotes : {}
@@ -365,10 +406,15 @@ export function loadEntry(root, id) {
   const gloss = loadGlosses(root)[id]
   const derivation = loadDerivation(root)
   const quotes = loadQuotes(root)
-  const members = (entry.members ?? []).map((member) => ({
-    ...member,
-    zh: quotes.quotes[member.id] ?? null,
-  }))
+  const formation = loadFormation(root)
+  const hashes = evidenceIndex()
+  const members = (entry.members ?? []).map((member) => {
+    // The stored sentence is capped; the snapshot it came from is not. Widening it here
+    // keeps the quote and the hash untouched and only shows the reader the rest of the
+    // sentence the author actually wrote.
+    const widened = expandMember(member, { home: join(homedir(), '.dsh', 'loom'), evidenceHashes: hashes })
+    return { ...widened, zh: quotes.quotes[widened.id] ?? null }
+  })
   return {
     ...entry,
     members,
@@ -376,6 +422,8 @@ export function loadEntry(root, id) {
     direction: entry.direction ?? null,
     gloss: typeof gloss === 'string' ? gloss : null,
     derivation: derivation.entries?.[id] ?? null,
+    formation: formation.entries?.[id] ?? null,
+    formationBy: formation.by,
     corpus: derivation.corpus ?? null,
     quoteCredit: quotes.by,
     markdown: renderEntryMarkdown(entry),
