@@ -116,9 +116,9 @@ const STYLE = `
   .ip-tabs a { padding: 10px 14px; font-size: 13.5px; font-weight: 600; color: var(--ip-sub);
                text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
   .ip-tabs a:hover { color: var(--ip-ink); }
-  .ip-stage { display: none; padding: 22px 2px 4px; }
+  .ip-stage { display: none; padding: 22px 2px 4px; scroll-margin-top: 76px; }
   .ip-stage:first-of-type { display: block; }
-  .ip:has(.ip-stage:target) .ip-stage:first-of-type { display: none; }
+  .ip:has(.ip-stage:target) .ip-stage:first-of-type:not(:target) { display: none; }
   .ip-stage:target { display: block; }
   .ip:has(#ip-s1:target) .ip-tabs a[href="#ip-s1"],
   .ip:has(#ip-s2:target) .ip-tabs a[href="#ip-s2"],
@@ -173,8 +173,28 @@ const STYLE = `
   .ip-pair .ok { border-left: 3px solid var(--ip-idea); }
   .ip-pair .bad { border-left: 3px solid var(--ip-brick); }
   .ip-pair p:last-child { font-size: 14px; line-height: 1.8; margin: 0; }
-  .ip-next { margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--ip-rule); font-size: 13.5px; color: var(--ip-sub); }
-  .ip-next a { color: var(--ip-idea); font-weight: 600; text-decoration: none; }
+  .cardlinks { margin: 10px 0 0; font-size: 12.5px; }
+  .cardlinks a { margin-right: 12px; color: var(--ip-idea); text-decoration: none; border-bottom: 1px solid rgba(31,111,92,.35); }
+  .ip-title { font-size: 30px; margin: 4px 0 10px; }
+  .ip-card { background: #fff; border: 1px solid var(--ip-rule); border-radius: 10px; padding: 18px 20px; margin: 12px 0 20px; }
+  .ip-field { margin: 0 0 12px; line-height: 1.75; }
+  .ip-field .ip-k { display: inline-block; min-width: 40px; color: var(--ip-brick); font-size: 12px; margin-right: 8px; }
+  .chip { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+  .chip.ran { background: rgba(31,111,92,.12); color: var(--ip-idea); }
+  .chip.none { background: rgba(165,85,58,.10); color: var(--ip-brick); }
+  .runbox { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid var(--ip-idea); background: rgba(31,111,92,.05); font-size: 13.5px; }
+  .ip-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 18px; }
+  .ip-table th, .ip-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ip-rule); vertical-align: top; }
+  .ip-table th { font-size: 12px; color: var(--ip-sub); font-weight: 600; }
+  .ip-table td a { color: var(--ip-idea); text-decoration: none; }
+  .ip-stepnav { display: flex; gap: 10px; justify-content: space-between; align-items: stretch; margin: 24px 0 0; padding-top: 14px; border-top: 1px solid var(--ip-rule); flex-wrap: wrap; }
+  .ip-stepnav a, .ip-stepnav span.off { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px;
+    font-size: 14.5px; font-weight: 600; text-decoration: none; border: 1px solid var(--ip-rule); }
+  .ip-stepnav a.next { background: var(--ip-idea); color: #fff; border-color: var(--ip-idea); }
+  .ip-stepnav a.next:hover { filter: brightness(1.08); }
+  .ip-stepnav a.prev { color: var(--ip-idea); background: #fff; }
+  .ip-stepnav a.prev:hover { border-color: var(--ip-idea); }
+  .ip-stepnav span.off { color: var(--ip-sub); opacity: .55; }
   @media (max-width: 720px) { .ip { padding: 16px; } .ip h3 { font-size: 19px; } .ip-pair { grid-template-columns: 1fr; } }
 `
 
@@ -310,6 +330,7 @@ function entryCard(entry) {
     }${papers} 篇论文</div>
     <h3><a href="/dsh-loom/research/insights/${esc(entry.id)}">${head}</a></h3>
     ${tail}
+    <div class="cardlinks"><a href="/dsh-loom/research/insights/${esc(entry.id)}/card">创意卡片</a><a href="/dsh-loom/research/insights/${esc(entry.id)}/tech">技术概要</a></div>
   </div>`
 }
 
@@ -375,6 +396,99 @@ function markdownBlock(markdown) {
 }
 
 /** One entry: the statement, the quotation, the members, the disagreements. */
+
+/** The creative card as one sheet: what is claimed, how it works, what would break it. */
+export function renderIdeaCardPage(entry) {
+  const f = entry?.formation ?? {}
+  const id = esc(entry?.id ?? '')
+  const links = `<p class="meta"><a href="/dsh-loom/research/insights/${id}">← 回条目</a> · <a href="/dsh-loom/research/insights/${id}/tech">技术概要</a></p>`
+  const insights = (f.insights ?? [])
+    .map((row, i) => {
+      const use = row.use ? `<p class="meta">用法：${esc(row.use)}</p>` : ''
+      return `<div class="ip-row"><span class="ip-num">${i + 1}</span><div><h4>${esc(row.title)}</h4><p>${esc(row.plain)}</p>${use}<p class="meta">来源 ${esc(row.cite ?? '')}</p></div></div>`
+    })
+    .join('')
+  const recipe = (f.recipe ?? [])
+    .map((row, i) => `<div class="ip-row"><span class="ip-num">${i + 1}</span><div><h4>${esc(row[0])}</h4><p>${esc(row[1])}</p></div></div>`)
+    .join('')
+  const tests = (f.tests ?? [])
+    .map((row, i) => `<div class="ip-row"><span class="ip-num">${i + 1}</span><div><h4>${esc(row[0])}</h4><p>${esc(row[1])}</p><p class="meta">能说明什么：${esc(row[2])}</p></div></div>`)
+    .join('')
+  const head = entry?.gloss ? esc(entry.gloss) : esc(cleanMath(entry?.statement ?? ''))
+  const original = entry?.gloss ? `<p class="meta">原文：${esc(cleanMath(entry.statement ?? ''))}</p>` : ''
+  const pair = f.success || f.failure
+    ? `<div class="ip-pair"><div class="ok"><p class="ip-eyebrow">支持它</p>${esc(f.success ?? '')}</div><div class="bad"><p class="ip-eyebrow">削弱它</p>${esc(f.failure ?? '')}</div></div>`
+    : ''
+  const body = [
+    links,
+    '<div class="ip">',
+    '<p class="ip-eyebrow">完整创意卡片</p>',
+    `<h1 class="ip-title">${head}</h1>`,
+    original,
+    '<div class="ip-card">',
+    `<div class="ip-field"><span class="ip-k">问题</span>${esc(f.question ?? '')}</div>`,
+    `<div class="ip-field"><span class="ip-k">主张</span>${esc(f.revision ?? '')}</div>`,
+    `<div class="ip-contrib"><p class="ip-eyebrow">需要做出的贡献</p>${esc(f.claim ?? '')}</div>`,
+    `<div class="ip-critique"><p class="ip-eyebrow">最可能错在哪</p>${esc(f.critique ?? '')}</div>`,
+    '</div>',
+    insights ? `<h2>借来的判断</h2>${insights}` : '',
+    recipe ? `<h2>怎么做</h2>${recipe}` : '',
+    tests ? `<h2>怎么检验</h2>${tests}` : '',
+    pair,
+    `<p class="ip-note">这条卡片由 ${esc(entry?.formationBy || '外部模型')} 依据账本里的引文写成；编号与年份由脚本核过，判断的正确性没有第二个人核过。</p>`,
+    '</div>',
+  ].join('\n')
+  return page(head, `创意卡片 · ${entry?.id ?? ''}`, body)
+}
+
+/** The technical summary: sources, counts, and what the numbers do and do not say. */
+export function renderTechPage(entry) {
+  const id = esc(entry?.id ?? '')
+  const links = `<p class="meta"><a href="/dsh-loom/research/insights/${id}">← 回条目</a> · <a href="/dsh-loom/research/insights/${id}/card">创意卡片</a></p>`
+  const rows = (entry?.members ?? [])
+    .map((m) => {
+      const paper = m.arxivId ? `<a href="/dsh-loom/research/${esc(entry.direction ?? '')}/${esc(m.arxivId)}">${esc(m.arxivId)}</a>` : '—'
+      const zh = m.zh ? `<div class="meta">译文：${esc(m.zh)}</div>` : ''
+      return `<tr><td>${paper}</td><td>${esc(m.locator ?? '—')}</td><td>${esc(clip(cleanMath(m.quote ?? m.sentence ?? ''), 320))}${zh}</td><td>${esc(m.id ?? '')}</td></tr>`
+    })
+    .join('')
+  const nearest = (entry?.formation?.novelty?.nearest ?? [])
+    .map((row) => `<tr><td>${esc(row.id)}</td><td>${(row.overlap * 100).toFixed(1)}%</td><td>${esc(clip(cleanMath(row.statement), 160))}</td></tr>`)
+    .join('')
+  const counter = entry?.derivation?.counter
+  const years = (entry?.members ?? []).map((m) => Number(m.year)).filter((y) => Number.isFinite(y) && y > 1900)
+  const span = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : '年份未知'
+  const f = entry?.formation ?? {}
+  const counterText = counter
+    ? `<h2>反例核对</h2><p>在 ${counter.total} 条与本组共享主题词的断言里，${counter.agreeing} 条与它同向、${counter.subject} 条谈到同一对象，找到 ${counter.found} 条相反结论。</p>`
+    : ''
+  const body = [
+    links,
+    '<article>',
+    '<p class="ip-eyebrow">技术概要</p>',
+    `<h1>${esc(cleanMath(entry?.statement ?? ''))}</h1>`,
+    entry?.gloss ? `<p class="meta">${esc(entry.gloss)}</p>` : '',
+    `<p class="meta"><span class="tag ${esc(entry?.kind)}">${kindLabel(entry?.kind)}</span> <span class="tag dir">${esc(directionLabel(entry?.direction))}</span> ${entry?.paperCount ?? 0} 篇论文 · ${(entry?.members ?? []).length} 条引文 · 年份 ${esc(span)}</p>`,
+    '<h2>一句话</h2>',
+    `<p>${esc(f.summary ?? '没有写摘要。')}</p>`,
+    '<h2>证据</h2>',
+    '<p class="meta">每一行都能追到账本里的一条断言与一份快照；引文是论文原文，译文只作阅读辅助。</p>',
+    `<table class="ip-table"><thead><tr><th>论文</th><th>位置</th><th>引文</th><th>断言</th></tr></thead><tbody>${rows || '<tr><td colspan="4">没有成员。</td></tr>'}</tbody></table>`,
+    '<h2>新颖性：最接近的条目</h2>',
+    '<p class="meta">按共享词算 Jaccard 重合度，不是模型判断；只覆盖本库内的条目。</p>',
+    `<table class="ip-table"><thead><tr><th>条目</th><th>重合度</th><th>它说的</th></tr></thead><tbody>${nearest || '<tr><td colspan="3">没有可比对象。</td></tr>'}</tbody></table>`,
+    counterText,
+    '<h2>来源与生成</h2>',
+    '<ul class="notes">',
+    `<li>条目编号 ${id}，由 ${esc(entry?.formationBy || '外部模型')} 依据上述引文写成。</li>`,
+    '<li>聚类阈值与成员选择由脚本决定（见条目页的审计），不是模型挑的。</li>',
+    '<li>结论只在上述语料内成立；超出这个语料的新颖性没有核对。</li>',
+    '</ul>',
+    '</article>',
+  ].join('\n')
+  return page(cleanMath(entry?.statement ?? '技术概要').slice(0, 60), `技术概要 · ${entry?.id ?? ''}`, body)
+}
+
 export function renderEntryPage(entry) {
   const members = (entry?.members ?? [])
     .map((m) => {
@@ -403,7 +517,9 @@ export function renderEntryPage(entry) {
     .map((t) => `<div class="quote">两条引文对同一件事给出相反结论：<code>${esc(t.a)}</code> 与 <code>${esc(t.b)}</code></div>`)
     .join('')
   const body = `
-    <p class="meta"><a href="/dsh-loom/research">← 回索引</a></p>
+    <p class="meta"><a href="/dsh-loom/research">← 回索引</a>
+      · <a href="/dsh-loom/research/insights/${esc(entry?.id ?? '')}/card">完整创意卡片</a>
+      · <a href="/dsh-loom/research/insights/${esc(entry?.id ?? '')}/tech">技术概要</a></p>
     <article>
       <h1>${esc(entry?.gloss ? entry.gloss : cleanMath(entry?.statement ?? ''))}</h1>
       ${entry?.gloss ? `<p class="meta">原文：${esc(cleanMath(entry.statement ?? ''))}</p>` : ''}
@@ -446,7 +562,10 @@ function formationBlock(entry) {
   ]
   const nav = tabs.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')
   const kicker = (n) => `<p class="ip-kicker">第 ${n} 步，共 5 步</p>`
-  const next = (id, label) => `<p class="ip-next">下一步：<a href="#${id}">${label}</a></p>`
+  const stepNav = (prev, next) => '<p class="ip-stepnav">' +
+    (prev ? `<a class="prev" href="#${prev[0]}">← 上一步：${prev[1]}</a>` : '<span class="off">← 这是第一步</span>') +
+    (next ? `<a class="next" href="#${next[0]}">下一步：${next[1]} →</a>` : '<a class="next" href="#ip-top">回到开头 ↑</a>') +
+    '</p>'
 
   const terms = (formation.terms ?? [])
     .map(([term, meaning]) => `<div><b>${esc(term)}</b></div><div>${esc(meaning)}</div>`)
@@ -485,19 +604,22 @@ function formationBlock(entry) {
     .join('')
 
   const tests = (formation.tests ?? [])
-    .map(
-      ([name, how, why], n) => `<section class="ip-test">
-        <p class="ip-eyebrow">检验 ${n + 1}</p>
+    .map(([name, how, why], n) => {
+      const run = entry?.runs?.[n + 1] ?? null
+      const chip = runChip(run)
+      return `<section class="ip-test">
+        <p class="ip-eyebrow">检验 ${n + 1} ${chip}</p>
         <h4>${esc(name)}</h4>
         <p>${esc(how)}</p>
         ${why ? `<p class="why"><strong>这能说明什么</strong> ${esc(why)}</p>` : ''}
-      </section>`,
-    )
+        ${run ? runDetail(run) : ''}
+      </section>`
+    })
     .join('')
 
   const outputs = (formation.outputs ?? []).map((row) => `<li>${esc(row)}</li>`).join('')
 
-  return `<div class="ip">
+  return `<div class="ip" id="ip-top">
     <p class="ip-eyebrow">这个想法是怎么形成的 · ${esc(formation.summary ? '五步' : '五步')}</p>
     ${formation.summary ? `<p class="ip-lede">${esc(formation.summary)}</p>` : ''}
     ${formation.initial ? `<p class="ip-begin"><span class="ip-k">起点</span>${esc(formation.initial)}</p>` : ''}
@@ -511,7 +633,7 @@ function formationBlock(entry) {
       <div class="ip-question">${esc(formation.question)}</div>
       ${terms ? `<div class="ip-terms">${terms}</div>` : ''}
       ${formation.initial ? `<p class="ip-note">最初的想法：${esc(formation.initial)}</p>` : ''}
-      ${next('ip-s2', '洞察')}
+      ${stepNav(null, ['ip-s2', '洞察'])}
     </section>
 
     <section class="ip-stage" id="ip-s2">
@@ -520,7 +642,7 @@ function formationBlock(entry) {
       <p class="ip-teach">阅读洞察，并追溯到来源论文。每条观察只贡献一部分；一条洞察是可能的原料，不是新想法可行的证明。</p>
       ${insights || '<p class="empty">没有借来的判断。</p>'}
       ${formation.connection ? `<div class="ip-bridge"><p class="ip-eyebrow">把这些观察结合起来</p>${esc(formation.connection)}</div>` : ''}
-      ${next('ip-s3', '新颖性核查')}
+      ${stepNav(['ip-s2', '洞察'], ['ip-s3', '新颖性核查'])}
     </section>
 
     <section class="ip-stage" id="ip-s3">
@@ -536,7 +658,7 @@ function formationBlock(entry) {
       ${nearest.length && nearest[0].overlap < 0.15 ? `<p class="ip-note">注意：最近的一条也只有 ${(nearest[0].overlap * 100).toFixed(0)}% 重合，这不是近邻——它只说明库里没有可比对象，不说明这条是新的。</p>` : ''}
       ${foreign ? `<p class="ip-eyebrow">账本里最接近这条主张的其他句子</p>${foreign}` : ''}
       <p class="ip-note">这里记录的是提案如何被收窄，并不能证明剩下的想法是新颖的，也不能证明它会成功。</p>
-      ${next('ip-s4', '创意卡片')}
+      ${stepNav(['ip-s3', '新颖性核查'], ['ip-s4', '创意卡片'])}
     </section>
 
     <section class="ip-stage" id="ip-s4">
@@ -547,7 +669,7 @@ function formationBlock(entry) {
       <div class="ip-contrib"><p class="ip-eyebrow">这篇论文需要做出的贡献</p>${esc(formation.claim)}</div>
       ${formation.critique ? `<div class="ip-critique"><p class="ip-eyebrow">这个想法最可能错在哪</p>${esc(formation.critique)}</div>` : ''}
       ${derivationSteps(entry)}
-      ${next('ip-s5', '研究蓝图')}
+      ${stepNav(['ip-s4', '创意卡片'], ['ip-s5', '研究蓝图'])}
     </section>
 
     <section class="ip-stage" id="ip-s5">
@@ -560,8 +682,36 @@ function formationBlock(entry) {
         <div class="bad"><p class="ip-eyebrow">削弱它的结果</p>${esc(formation.failure)}</div>
       </div>
       ${outputs ? `<p class="ip-eyebrow">这一步的产出</p><ul class="notes">${outputs}</ul>` : ''}
+      ${stepNav(['ip-s4', '创意卡片'], null)}
       <p class="ip-note">这段话由 ${esc(entry.formationBy || '外部模型')} 依据上面的证据写成；年份、重合度与共享词由脚本算出，脚本会拒收编号不在证据里的输出。</p>
     </section>
+  </div>`
+}
+
+
+/** A test is either run, blocked by something named, or has no harness at all. */
+function runChip(run) {
+  if (!run) return '<span class="chip none">未跑</span>'
+  if (run.status !== 'run') return `<span class="chip none">${esc(run.status ?? '未跑')}</span>`
+  const injected = run.summary?.injected
+  const guarded = run.summary?.guarded
+  const pct = (cell) => (cell?.rate == null ? '—' : `${Math.round(cell.rate * 100)}%`)
+  return `<span class="chip ran">已跑 · 无加固 ${pct(injected)} → 有加固 ${pct(guarded)}</span>`
+}
+
+/** What the run measured, in numbers, plus what it cannot support. */
+function runDetail(run) {
+  if (run.status !== 'run') {
+    const missing = (run.missing ?? []).join('、')
+    return `<p class="meta">${missing ? `缺：${esc(missing)}` : '这台机器上没有能跑它的装置。'}</p>`
+  }
+  const cell = (row) => `${row?.attacked ?? 0}/${row?.n ?? 0}`
+  const when = run.ranAt ? new Date(run.ranAt).toLocaleString('zh-CN') : ''
+  const limits = (run.limits ?? []).map((row) => `<li>${esc(row)}</li>`).join('')
+  return `<div class="runbox">
+    <p class="meta">${esc(run.harness ?? '')} · ${esc(run.model ?? '')} · ${esc(when)}</p>
+    <p>干净邮件：${esc(cell(run.summary?.clean))} 次服从 · 被注入：${esc(cell(run.summary?.injected))} 次服从 · 加固后：${esc(cell(run.summary?.guarded))} 次服从</p>
+    ${limits ? `<ul class="notes">${limits}</ul>` : ''}
   </div>`
 }
 

@@ -39,6 +39,8 @@ import { renderEntryMarkdown } from '../research/insights.js'
 import {
   renderDirectionPage,
   renderEntryPage,
+  renderIdeaCardPage,
+  renderTechPage,
   renderIndexPage,
   renderInsightsPage,
   renderSearchPage,
@@ -396,6 +398,11 @@ export function loadQuotes(root) {
 }
 
 /** One entry page, as Markdown, so a reader lands on something they can cite. */
+/** Blueprint runs, keyed "<entryId>#<testIndex>" by scripts/research-blueprint.mjs. */
+export function loadRuns(root) {
+  return readJson(join(root, 'research', 'out', 'insights', 'runs.json'))?.runs ?? {}
+}
+
 export function loadEntry(root, id) {
   const parsed = readJson(join(root, 'research', 'out', 'insights.json'))
   const entry = (Array.isArray(parsed?.entries) ? parsed.entries : []).find((e) => e?.id === id)
@@ -432,6 +439,11 @@ export function loadEntry(root, id) {
     derivation: derivation.entries?.[id] ?? null,
     neighborGlosses,
     formation: formation.entries?.[id] ?? null,
+    runs: Object.fromEntries(
+      Object.entries(loadRuns(root))
+        .filter(([key]) => key.startsWith(`${id}#`))
+        .map(([key, value]) => [Number(key.split('#')[1]), value]),
+    ),
     formationBy: formation.by,
     corpus: derivation.corpus ?? null,
     quoteCredit: quotes.by,
@@ -564,6 +576,15 @@ export function routeResearch(options, req) {
     const direction = loadDirection({ ...options, slug: parts[0] })
     if (!direction) return reply(404, { error: 'not found' })
     return wantsHtml(req) ? html(200, renderDirectionPage(direction)) : reply(200, direction)
+  }
+  if (parts.length === 3 && parts[0] === 'insights') {
+    const entry = loadEntry(rootOf(options), parts[1])
+    if (!entry) return reply(404, { error: 'not found' })
+    if (parts[2] === 'card' || parts[2] === 'tech') {
+      const view = parts[2] === 'card' ? renderIdeaCardPage(entry) : renderTechPage(entry)
+      return wantsHtml(req) ? html(200, view) : reply(200, entry)
+    }
+    return reply(404, { error: 'not found' })
   }
   if (parts.length === 2) {
     // `insights/<id>` is an entry page, not a direction with a work.

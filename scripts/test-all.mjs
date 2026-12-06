@@ -606,6 +606,11 @@ const standing = [
   // LaTeX copy of a formula is folded away, and a gloss sits above a statement that
   // stays in its own language.
   'tests/self60/a-page-renders-its-markdown.test.mjs',
+  // A five-step page needs a way back, two more views of the same idea, and a
+  // blueprint that either ran or says what it is missing.
+  'tests/self60/an-entry-has-a-way-back-and-a-way-on.test.mjs',
+  'tests/self60/a-card-has-two-more-views.test.mjs',
+  'tests/self60/a-blueprint-can-be-run-or-explained.test.mjs',
   'tests/self/lessons-preview.test.mjs',
   'tests/self/quiet-hours.test.mjs',
   'tests/self/report-lessons.test.mjs',
